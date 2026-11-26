@@ -89,6 +89,7 @@
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
   const formatName = mode => mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
+  const loadedCount = () => model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
   function showWorkbookPrompt(mismatch = false) {
     $('cards').innerHTML = '<section class="workbook-welcome no-print" aria-labelledby="workbookWelcomeTitle">' +
       '<div class="workbook-school"><img src="' + esc(cfg.school.logo) + '" alt=""><div><span>REPORT CARD WORKSPACE</span><strong>' + esc(cfg.school.name) + '</strong></div></div>' +
@@ -140,7 +141,7 @@
       $('selFormat').value = model.mode;
       fillStudents();
       updateNavigation();
-      status('Loaded "' + label + '" - ' + model.students.length + ' students.');
+      status('Loaded "' + label + '" - ' + loadedCount() + '.');
       return true;
     } catch (e) {
       if (generation === loadGeneration) status(e.message || String(e), true);
@@ -245,7 +246,7 @@
     }
     handle = savedHandle || null;
     $('btnReload').hidden = false;
-    status('Restored "' + cached.name + '" - ' + model.students.length + ' students. Saved local copy; ' + (savedHandle ? 'use Reload' : 'use Reload and select the file again') + ' after editing Excel.');
+    status('Restored "' + cached.name + '" - ' + loadedCount() + '. Saved local copy; ' + (savedHandle ? 'use Reload' : 'use Reload and select the file again') + ' after editing Excel.');
     if (!savedHandle) return;
     try {
       const permission = await savedHandle.queryPermission({ mode: 'read' });
@@ -263,7 +264,7 @@
   const secLabel = s => [s.grade, s.section].filter(Boolean).join(' \u2013 ') || '(no section)';
   function fillStudents() {
     visible = model.students;
-    $('selStudent').innerHTML = visible.map((student, i) => '<option value="' + i + '">' + esc(student.name) + '</option>').join('');
+    $('selStudent').innerHTML = visible.map((student, i) => '<option value="' + i + '">' + esc(student.name || 'Blank card') + '</option>').join('');
     if (pendingWorkspace) {
       applyWorkspaceSelection(pendingWorkspace);
       pendingWorkspace = null;
@@ -409,6 +410,8 @@
     return h + '</tbody></table>';
   }
 
+  const termScale = [['Advancing', '90-100', 'Passed'], ['Benchmarking', '85-89', 'Passed'], ['Connecting', '80-84', 'Passed'], ['Developing', '75-79', 'Passed'], ['Emerging', 'Below 75', 'Failed']];
+
   function termBackPage(c) {
     const gradeCell = (value, cls) => '<td class="' + cls + '"><span class="back-text">' + esc(value) + '</span></td>';
     const gradeRow = (name, grades, final, remarks, average, activeTerms, display = []) => '<tr' + (average ? ' class="term-average"' : '') + '>' +
@@ -424,8 +427,7 @@
       gradeRow('Average', c.terms.averages.slice(0, 3), c.terms.averages[3], c.terms.remark, true, null, c.terms.averageDisplay) +
       (c.mode === 'terms' ? '<tr class="term-average general-average"><th colspan="4">General Average</th>' + gradeCell(c.terms.generalAverage == null ? '' : Number(c.terms.generalAverage).toFixed(2), 'c') + gradeCell(c.terms.generalAverageRemark, 'c ' + (c.terms.generalAverageRemark === 'FAILED' ? 'fail' : '')) + '</tr>' : '');
     const markings = cfg.markings.map(m => '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>').join('');
-    const scale = [['Advancing', '90-100', 'Passed'], ['Benchmarking', '85-89', 'Passed'], ['Connecting', '80-84', 'Passed'], ['Developing', '75-79', 'Passed'], ['Emerging', 'Below 75', 'Failed']]
-      .map(r => '<tr><td>' + r.map(esc).join('</td><td>') + '</td></tr>').join('');
+    const scale = termScale.map(r => '<tr><td>' + r.map(esc).join('</td><td>') + '</td></tr>').join('');
     return '<section class="page back terms' + (c.mode === 'terms-g11' ? ' g11' : '') + '">' +
       '<div class="col"><h3 class="sec">REPORT ON LEARNING PROGRESS AND ACHIEVEMENT</h3>' +
       '<table class="back-grades term-grades" style="--subject-rows:' + (c.terms.subjects.length + (c.mode === 'terms' ? 2 : 1)) + ';--group-rows:' + groupCount + '"><colgroup><col class="term-subject"><col span="3" class="term-period"><col class="term-final"><col class="term-remark"></colgroup><thead><tr><th rowspan="2">Learning Areas</th><th colspan="3">TERM</th><th rowspan="2">Final Rating</th><th rowspan="2">Remarks</th></tr><tr><th>1</th><th>2</th><th>3</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -434,7 +436,29 @@
       '<div class="back-legends"><div class="term-values-legend-title">Observed Values</div><table class="markings-guide"><thead><tr><th>Marking</th><th>Non-numerical Rating</th></tr></thead><tbody>' + markings + '</tbody></table></div></div></section>';
   }
 
+  function upiTermBackPage(c) {
+    const termTables = [0, 1, 2].map(term => {
+      const rows = c.terms.subjects.filter(subject => !subject.activeTerms || subject.activeTerms[term]).map(subject => {
+        const grade = subject.grades[term];
+        const remark = subject.termRemarks?.[term] || E.remark(grade, cfg);
+        return '<tr>' + cell(subject.name, 'l') + cell(sourceGrade(grade), 'c upi-term-value') + cell(remark, 'c upi-term-value') + '</tr>';
+      }).join('');
+      return '<table class="upi-term-table upi-term-' + (term + 1) + '"><colgroup><col class="upi-subject"><col class="upi-grade"><col></colgroup>' +
+        '<thead><tr><th scope="col">TERM ' + (term + 1) + '</th><th scope="col">Grade</th><th scope="col">Remarks</th></tr></thead><tbody>' + rows + '</tbody>' +
+        '<tfoot><tr><th scope="row">General Average for the Term</th><td colspan="2" class="c upi-term-value">' + esc(averageGrade(c.terms.averages[term])) + '</td></tr></tfoot></table>';
+    }).join('');
+    const marking = ([code, meaning]) => '<td>' + esc(code + ' - ' + meaning) + '</td>';
+    const scale = termScale.map(row => '<tr><td>' + row.map(esc).join('</td><td>') + '</td></tr>').join('');
+    return '<section class="page back upi-term-back">' +
+      '<div class="col upi-term-tables"><h3 class="sec">REPORT ON LEARNING PROGRESS AND ACHIEVEMENT</h3>' + termTables + '</div>' +
+      '<div class="col"><h3 class="sec">REPORT ON LEARNER&#39;S OBSERVED VALUES</h3>' +
+        '<table class="upi-markings"><thead><tr><th colspan="2">Observed Values</th></tr></thead><tbody><tr>' + marking(cfg.markings[0]) + marking(cfg.markings[2]) +
+        '</tr><tr>' + marking(cfg.markings[1]) + marking(cfg.markings[3]) + '</tr></tbody></table>' + valuesTable(c) +
+        '<table class="upi-scale scale-guide"><thead><tr><th>Descriptors</th><th>Grading Scale</th><th>Remarks</th></tr></thead><tbody>' + scale + '</tbody></table></div></section>';
+  }
+
   function backPage(c) {
+    if (schoolId === 'ndupi' && isTerms(c) && (c.upiCardBack || /\b12\b/.test(c.student.grade))) return upiTermBackPage(c);
     if (isTerms(c)) return termBackPage(c);
     const mk = cfg.markings.map(m => '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>').join('');
     const sc = cfg.scale.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('');
@@ -482,7 +506,7 @@
       total: term === 3 ? card.total : { days: null, present: null, absent: null, tardy: null, mass: null },
       showAttendanceZero: true,
       terms: { ...card.terms,
-        subjects: card.terms.subjects.map(subject => ({ ...subject, grades: maskGrades(subject.grades),
+        subjects: card.terms.subjects.map(subject => ({ ...subject, grades: maskGrades(subject.grades), termRemarks: subject.termRemarks && maskGrades(subject.termRemarks),
           final: term === 3 ? subject.final : null, remark: term === 3 ? subject.remark : '' })),
         averages: [...maskGrades(card.terms.averages.slice(0, 3)), term === 3 ? card.terms.averages[3] : null],
         remark: term === 3 ? card.terms.remark : '',

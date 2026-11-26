@@ -283,6 +283,44 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.deepEqual(upiReports, parangReports, 'Upi and Parang render and print the same report data');
   assert.equal(cache.get('workbook:ndupi').name, 'TEST ONLY NDUPI.xlsx');
   assert.equal(cache.get('workbook:ndp').name, 'TEST ONLY NDP.xlsx');
+
+  const singleCard = X.utils.book_new();
+  const front = sheet([]), back = sheet([]);
+  for (const [address, value] of Object.entries({ A3: 'TERM 1', A5: 'Subject One', H5: 85, J5: 'Passed', H24: 86,
+    A30: 'TERM 2', A32: 'Subject Two', H32: 90, H50: 91, A56: 'TERM 3', A58: 'Subject Three', H58: 92, H75: 93,
+    M15: 'N-Noble', N15: 'Test behavior statement', Q15: 'AO' })) {
+    X.utils.sheet_add_aoa(back, [[value]], { origin: address });
+  }
+  X.utils.sheet_add_aoa(front, [['Name:']], { origin: 'N14' });
+  X.utils.book_append_sheet(singleCard, front, 'CARD FRONT');
+  X.utils.book_append_sheet(singleCard, back, 'CARD BACK');
+  assert.throws(() => E.parse(X, singleCard, { ...cfg, schoolId: 'nds' }), /no sheet named "Students"/);
+  assert.throws(() => E.parse(X, singleCard, { ...cfg, schoolId: 'ndp' }), /no sheet named "Students"/);
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  const singleCardBytes = X.write(singleCard, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
+  assert.match(get('status').textContent, /blank card template/);
+  assert.match(get('selStudent').innerHTML, /Blank card/);
+  get('selCardView').value = 'whole';
+  get('selCardView').onchange();
+  const upiBack = get('cards').innerHTML.split('page back upi-term-back')[1];
+  assert.match(upiBack, /TERM 1.*Subject One.*>85<.*>Passed<.*>86<.*TERM 2.*Subject Two.*>90<.*>91<.*TERM 3.*Subject Three.*>92<.*>93</);
+  assert.match(upiBack, /Observed Values.*AO - Always Observed.*Core Values.*Test behavior statement.*>AO<.*Descriptors.*Advancing.*Emerging/);
+  get('selCardView').value = 't2';
+  get('selCardView').onchange();
+  get('btnPrint').onclick();
+  assert.match(get('cards').innerHTML, /term-2-values-only.*upi-term-1.*Subject One<\/td><td class="c upi-term-value"><\/td>.*upi-term-2.*Subject Two.*>90<.*upi-term-3.*Subject Three<\/td><td class="c upi-term-value"><\/td>/);
+
+  const grade12 = structuredClone(wb);
+  grade12.Sheets.Students.H4.v = 'GRADE 12';
+  const grade12Bytes = X.write({ ...grade12, SheetNames: Object.keys(grade12.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
+  for (const choose of ['chooseNdupi', 'chooseNdp', 'chooseNds']) {
+    get('btnChangeSchool').onclick();
+    get(choose).onclick();
+    await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G12 TERMS.xlsx', arrayBuffer: async () => grade12Bytes }], value: '' } });
+    assert.equal(get('cards').innerHTML.includes('upi-term-back'), choose === 'chooseNdupi');
+  }
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });

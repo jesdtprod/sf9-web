@@ -108,8 +108,44 @@
     return values.length === 9 ? values : cfg.values;
   }
 
+  function readUpiCard(wb, cfg) {
+    const front = wb.Sheets['CARD FRONT'], back = wb.Sheets['CARD BACK'];
+    if (!front || !back || ![3, 30, 56].every((row, i) => key(back['A' + row]?.v) === 'TERM ' + (i + 1))) return null;
+    const value = (sheet, address) => sheet[address]?.t === 'e' ? null : sheet[address]?.v;
+    const text = (sheet, address) => norm(value(sheet, address));
+    const grade = address => num(value(back, address));
+    const termRows = [[5, 8, 10, 12, 14, 16, 18, 20, 22], [32, 34, 36, 38, 40, 42, 44, 46, 48], [58, 60, 62, 65, 67, 69, 71, 73]];
+    const subjects = termRows.flatMap((rows, i) => rows.flatMap(row => {
+      const name = text(back, 'A' + row);
+      if (!name) return [];
+      const activeTerms = [0, 1, 2].map(term => term === i);
+      return [{ name, activeTerms, grades: activeTerms.map(active => active ? grade('H' + row) : null),
+        termRemarks: activeTerms.map(active => active ? text(back, 'J' + row) : '') }];
+    }));
+    const averages = [24, 50, 75].map(row => grade('H' + row));
+    const values = [15, 21, 27, 34, 40, 47, 53, 60, 66].map((row, i) => {
+      const label = text(back, 'M' + row).match(/^([A-Z])\s*-\s*(.+)$/i);
+      return { code: label?.[1] || cfg.values[i].code, name: label?.[2] || cfg.values[i].name,
+        statement: text(back, 'N' + row) || cfg.values[i].statement, q: ['P', 'Q', 'R'].map(col => text(back, col + row)) };
+    });
+    const attendance = col => {
+      const days = num(value(front, col + '5')), present = num(value(front, col + '6'));
+      return { days, present, absent: days == null || present == null ? null : days - present, tardy: num(value(front, col + '7')) };
+    };
+    const months = Array.from('BCDEFGHIJK', col => ({ name: text(front, col + '4'), ...attendance(col) })).filter(month => month.name);
+    const student = { name: text(front, 'O14'), sex: text(front, 'R16'), grade: text(front, 'O18') || 'Grade 12',
+      section: text(front, 'R18'), schoolYear: text(front, 'P20'), strand: text(front, 'P22') };
+    const card = { mode: 'terms-g11', upiCardBack: true, student, age: text(front, 'O16'), adviser: text(front, 'Q39'), principal: text(front, 'N44'),
+      terms: { subjects, averages }, values, months, total: attendance('L') };
+    return { mode: card.mode, students: [student], adviser: card.adviser, principal: card.principal, card };
+  }
+
   function parse(XLSX, wb, cfg) {
     const S = cfg.sheets;
+    if (cfg.schoolId === 'ndupi' && !wb.Sheets[S.students]) {
+      const upi = readUpiCard(wb, cfg);
+      if (upi) return upi;
+    }
     const g11Sheets = ['Core_Subjects', 'Elective_Subjects', 'Other_Subjects'];
     const mode = g11Sheets.every(name => !!wb.Sheets[name]) ? 'terms-g11' :
       ['TERM 1', 'TERM 2', 'TERM 3', 'FINAL'].every(name => !!wb.Sheets[name]) ? 'terms' : 'quarters';
@@ -227,6 +263,7 @@
   function averageRemark(n, cfg) { return n == null ? '' : (n >= cfg.passMark ? 'PASSED' : 'FAILED'); }
 
   function buildCard(model, st, cfg) {
+    if (model.card) return model.card;
     const threeTerms = model.mode !== 'quarters';
     const vrow = find(model.values, st);
     const values = (threeTerms ? model.termValues : cfg.values).map((v, i) => ({
@@ -283,6 +320,6 @@
 
   const fmt = n => (n == null ? '' : String(round2(n)));
 
-  root.ECard = { parse, buildCard, fmt, norm, key, isComponent };
+  root.ECard = { parse, buildCard, fmt, norm, key, isComponent, remark };
   if (typeof module !== 'undefined') module.exports = root.ECard;
 })(typeof window !== 'undefined' ? window : globalThis);

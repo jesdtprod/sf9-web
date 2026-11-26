@@ -454,6 +454,26 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .g11 .term-grades tbody tr:not(.grp) { height:calc((7.9in * .82 - 36px - var(--group-rows) * 24px) / var(--subject-rows)); }
 .term-grades td.unused-term { background:#ddd; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 
+.upi-term-back .col { min-height:0; }
+.upi-term-back h3.sec { margin:0 0 9px; }
+.upi-term-tables { display:grid; grid-template-rows:auto repeat(3,minmax(0,1fr)); gap:9px; }
+.upi-term-table { height:100%; table-layout:fixed; }
+.upi-term-table .upi-subject { width:70%; }
+.upi-term-table .upi-grade { width:13%; }
+.upi-term-back :is(th,td) { border:.5pt solid #111; padding:1px 4px; }
+.upi-term-back th { background:#fff; }
+.upi-term-table tfoot th { text-align:left; }
+.upi-term-table tfoot td { font-weight:700; }
+.upi-markings, .upi-scale { table-layout:fixed; text-align:center; }
+.upi-markings { margin-bottom:8px; }
+.upi-term-back .back-values { flex:1; height:auto; }
+.upi-term-back .back-values .values-name { width:23%; }
+.upi-term-back .back-values .values-statement { width:55%; }
+.upi-term-back .back-values .values-quarter { width:7.33%; }
+.upi-term-back .back-values thead th { background:#fff; }
+.upi-term-back .back-values tbody td { letter-spacing:0; }
+.upi-scale { margin-top:8px; }
+
 /* Terms 2 and 3 print only new values over the previously printed card. */
 .term-2-values-only .page *, .term-3-values-only .page *,
 .term-2-values-only .page::after, .term-3-values-only .page::after { visibility:hidden; }
@@ -466,6 +486,8 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .term-3-values-only .term-grades tbody tr:not(.grp) td:nth-child(6),
 .term-2-values-only .back-values tbody td:nth-child(4),
 .term-3-values-only .back-values tbody td:nth-child(5) { visibility:visible; color:#000; border-color:transparent; background:transparent; }
+.term-2-values-only .upi-term-2 .upi-term-value,
+.term-3-values-only .upi-term-3 .upi-term-value { visibility:visible; border-color:transparent; background:transparent; }
 .term-2-values-only .term-grades tbody td:nth-child(3) *,
 .term-3-values-only .term-grades tbody td:nth-child(4) *,
 .term-3-values-only .term-average td:nth-child(5) *,
