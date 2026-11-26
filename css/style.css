@@ -455,17 +455,23 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .term-grades td.unused-term { background:#ddd; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 
 .upi-term-back .col { min-height:0; }
+.upi-term-back::after { display:none; }
 .upi-term-back h3.sec { margin:0 0 9px; }
-.upi-term-tables { display:grid; grid-template-rows:auto repeat(3,minmax(0,1fr)); gap:9px; }
-.upi-term-table { height:100%; table-layout:fixed; }
+.upi-learning-progress h3.sec { margin-bottom:2px; }
+.upi-term-tables { display:grid; gap:18px; }
+.upi-term-table { table-layout:fixed; }
 .upi-term-table .upi-subject { width:70%; }
 .upi-term-table .upi-grade { width:13%; }
 .upi-term-back :is(th,td) { border:.5pt solid #111; padding:1px 4px; }
 .upi-term-back th { background:#fff; }
-.upi-term-table tfoot th { text-align:left; }
+.upi-term-table tbody tr { height:clamp(12px,calc(520px / max(1,var(--upi-subject-rows))),20px); }
+.upi-term-table tbody td:first-child { overflow-wrap:anywhere; }
+.upi-term-table tfoot tr { height:28px; }
+.upi-term-table tfoot th { border:0; font-style:italic; text-decoration:underline; }
 .upi-term-table tfoot td { font-weight:700; }
 .upi-markings, .upi-scale { table-layout:fixed; text-align:center; }
 .upi-markings { margin-bottom:8px; }
+.upi-markings caption { text-align:left; font-weight:700; margin-left:4px; }
 .upi-term-back .back-values { flex:1; height:auto; }
 .upi-term-back .back-values .values-name { width:23%; }
 .upi-term-back .back-values .values-statement { width:55%; }
@@ -473,6 +479,7 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .upi-term-back .back-values thead th { background:#fff; }
 .upi-term-back .back-values tbody td { letter-spacing:0; }
 .upi-scale { margin-top:8px; }
+.upi-term-back .upi-scale :is(th,td) { border:0; text-align:left; }
 
 /* Terms 2 and 3 print only new values over the previously printed card. */
 .term-2-values-only .page *, .term-3-values-only .page *,

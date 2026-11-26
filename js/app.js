@@ -6,13 +6,12 @@
   const fmt = E.fmt;
   const isTerms = card => card.mode !== 'quarters';
   const isGrade12 = student => /\b12\b/.test(student.grade);
-  const isUpiGrade12 = card => schoolId === 'ndupi' && isTerms(card) && (card.upiCardBack || isGrade12(card.student));
   const upiFormat = 'terms-g12';
   const upiFormatName = '3 Semester - G12 (Upi only)';
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
-    (book.card?.upiCardBack || (book.students.length > 0 && book.students.every(isGrade12))) ? upiFormat : book.mode;
+    (book.upiSemesterSheets || book.card?.upiCardBack || (book.students.length > 0 && book.students.every(isGrade12))) ? upiFormat : book.mode;
   const fmtFinal = n => n == null ? '' : String(Math.round(n));
   const sourceGrade = n => n == null ? '' : String(Math.round(n));
   const averageGrade = n => n == null ? '' : (schoolId === 'nds' ? Number(n).toFixed(2) : String(Math.round(n)));
@@ -282,7 +281,9 @@
     renderOne();
   }
   function applyWorkspaceSelection(saved) {
-    const format = !saved.workbookFormat && model?.format === upiFormat && model.mode === saved.format ? upiFormat : saved.format;
+    const legacyUpiSelection = model?.format === upiFormat && (saved.workbookFormat
+      ? saved.workbookFormat !== upiFormat : model.upiSemesterSheets || model.mode === saved.format);
+    const format = legacyUpiSelection ? upiFormat : saved.format;
     if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && format === upiFormat)) formatSelect.value = format;
     updateNavigation();
     if (['whole', 'q1', 'q2', 'q3', 'q4', 't1', 't2', 't3'].includes(saved.view) &&
@@ -379,7 +380,7 @@
   }
 
   function frontPage(c) {
-    const s = c.student, seniorHigh = c.mode !== 'terms' || isUpiGrade12(c);
+    const s = c.student, seniorHigh = c.mode !== 'terms' || selectedFormat() === upiFormat;
     const sc = Object.assign({}, cfg.school, { adviser: c.adviser || '', principal: c.principal || '' }, isTerms(c) ? { subtitle: seniorHigh ? 'Senior High School' : 'Junior High School', title: "LEARNER'S PROGRESS REPORT CARD", adviser: c.adviser || '', principal: c.principal || '' } : {});
     return '<section class="page front' + (isTerms(c) ? ' term-front' : '') + '">' + frontRecords(c) +
       '<div class="col front-cover">' +
@@ -453,8 +454,10 @@
   }
 
   function upiTermBackPage(c) {
-    const termTables = [0, 1, 2].map(term => {
-      const rows = c.terms.subjects.filter(subject => !subject.activeTerms || subject.activeTerms[term]).map(subject => {
+    const termSubjects = [0, 1, 2].map(term => c.terms.subjects.filter(subject => !subject.activeTerms || subject.activeTerms[term]));
+    const rowCount = termSubjects.reduce((count, subjects) => count + subjects.length, 0);
+    const termTables = termSubjects.map((subjects, term) => {
+      const rows = subjects.map(subject => {
         const grade = subject.grades[term];
         const remark = subject.termRemarks?.[term] || E.remark(grade, cfg);
         return '<tr>' + cell(subject.name, 'l') + cell(sourceGrade(grade), 'c upi-term-value') + cell(remark, 'c upi-term-value') + '</tr>';
@@ -465,16 +468,16 @@
     }).join('');
     const marking = ([code, meaning]) => '<td>' + esc(code + ' - ' + meaning) + '</td>';
     const scale = termScale.map(row => '<tr><td>' + row.map(esc).join('</td><td>') + '</td></tr>').join('');
-    return '<section class="page back upi-term-back">' +
-      '<div class="col upi-term-tables"><h3 class="sec">REPORT ON LEARNING PROGRESS AND ACHIEVEMENT</h3>' + termTables + '</div>' +
+    return '<section class="page back upi-term-back" style="--upi-subject-rows:' + rowCount + '">' +
+      '<div class="col upi-learning-progress"><h3 class="sec">REPORT ON LEARNING PROGRESS AND ACHIEVEMENT</h3><div class="upi-term-tables">' + termTables + '</div></div>' +
       '<div class="col"><h3 class="sec">REPORT ON LEARNER&#39;S OBSERVED VALUES</h3>' +
-        '<table class="upi-markings"><thead><tr><th colspan="2">Observed Values</th></tr></thead><tbody><tr>' + marking(cfg.markings[0]) + marking(cfg.markings[2]) +
+        '<table class="upi-markings"><caption>Observed Values</caption><tbody><tr>' + marking(cfg.markings[0]) + marking(cfg.markings[2]) +
         '</tr><tr>' + marking(cfg.markings[1]) + marking(cfg.markings[3]) + '</tr></tbody></table>' + valuesTable(c) +
         '<table class="upi-scale scale-guide"><thead><tr><th>Descriptors</th><th>Grading Scale</th><th>Remarks</th></tr></thead><tbody>' + scale + '</tbody></table></div></section>';
   }
 
   function backPage(c) {
-    if (isUpiGrade12(c)) return upiTermBackPage(c);
+    if (selectedFormat() === upiFormat) return upiTermBackPage(c);
     if (isTerms(c)) return termBackPage(c);
     const mk = cfg.markings.map(m => '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>').join('');
     const sc = cfg.scale.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('');

@@ -349,6 +349,40 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     assert.equal(get('selFormat').value, choose === 'chooseNdupi' ? 'terms-g12' : 'terms-g11');
     assert.equal(get('selFormat').innerHTML.includes('Upi only'), choose === 'chooseNdupi');
   }
+
+  const upiSemesters = base();
+  const semesterSheet = (subjects, marks) => sheet([
+    [null, null, null, null, ...subjects],
+    [null, 'NO.', 'LRN NO.', 'STUDENT NAME', ...subjects.map(() => '1ST')],
+    [null, 1, 'OTHER-ID', 'TEST ONLY', ...subjects.map(() => 55)],
+    [null, 2, 'TEST-1', 'TEST ONLY', ...marks]
+  ]);
+  upiSemesters.Sheets['1st Sem'] = semesterSheet(['First Subject', 'Remove Me', 'Homeroom (HGP)', 'Conduct'], [90, 80, 100, 100]);
+  upiSemesters.Sheets['2nd Sem'] = semesterSheet(['Second Subject', 'Average'], [77, 81]);
+  upiSemesters.Sheets['3rd Sem'] = semesterSheet(['Third Subject'], [0]);
+  assert.equal(E.parse(X, upiSemesters, { ...cfg, schoolId: 'ndp' }).mode, 'quarters');
+  assert.equal(E.parse(X, upiSemesters, { ...cfg, schoolId: 'nds' }).mode, 'quarters');
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  const openUpiSemesters = async () => {
+    const data = X.write({ ...upiSemesters, SheetNames: Object.keys(upiSemesters.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
+    await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SEMESTERS.xlsx', arrayBuffer: async () => data }], value: '' } });
+  };
+  const tableFor = term => get('cards').innerHTML.match(new RegExp('<table class="upi-term-table upi-term-' + term + '">.*?</table>'))[0];
+  await openUpiSemesters();
+  assert.equal(get('selFormat').value, 'terms-g12');
+  assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct.*General Average for the Term.*>85</);
+  assert.match(tableFor(2), /Second Subject.*>77<.*General Average for the Term.*>81</);
+  assert.match(tableFor(3), /Third Subject<\/td><td class="c upi-term-value"><\/td>/);
+
+  upiSemesters.Sheets['1st Sem'] = semesterSheet(['First Subject', 'Homeroom (HGP)', 'Conduct', null, 'New Subject'], [90, 100, 100, null, 96]);
+  upiSemesters.Sheets['2nd Sem'] = semesterSheet(['Renamed Second Subject'], [82]);
+  upiSemesters.Sheets['3rd Sem'] = semesterSheet([], []);
+  await openUpiSemesters();
+  assert.doesNotMatch(get('cards').innerHTML, /Remove Me|Third Subject/);
+  assert.match(tableFor(1), /New Subject.*>96<.*General Average for the Term.*>93</);
+  assert.match(tableFor(2), /Renamed Second Subject.*>82<.*General Average for the Term.*>82</);
+  assert.match(tableFor(3), /<tbody><\/tbody>/);
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });

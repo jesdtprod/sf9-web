@@ -116,6 +116,52 @@
     return { days: sum('days'), present: sum('present'), absent: sum('absent'), tardy: sum('tardy'), mass: sum('mass') };
   }
 
+  function upiTermSubject(name, term, grade, remark = '') {
+    const activeTerms = [0, 1, 2].map(i => i === term);
+    return { name, activeTerms, grades: activeTerms.map(active => active ? grade : null),
+      termRemarks: activeTerms.map(active => active ? remark : '') };
+  }
+
+  function readUpiSemester(rows, sheetName) {
+    const identityRow = rows.findIndex(row => row.some(value => /^LRN\b/i.test(norm(value))) &&
+      row.some(value => /^(?:STUDENT|LEARNER) NAME$/i.test(norm(value))));
+    if (identityRow < 1) throw new Error('The Excel sheet "' + sheetName + '" needs subject headers above the LRN and Student Name row.');
+    const identity = rows[identityRow];
+    const lrnCol = identity.findIndex(value => /^LRN\b/i.test(norm(value)));
+    const nameCol = identity.findIndex(value => /^(?:STUDENT|LEARNER) NAME$/i.test(norm(value)));
+    const headers = rows[identityRow - 1];
+    const subjects = [], firstSubject = Math.max(lrnCol, nameCol) + 1;
+    let averageCol = -1;
+    for (let col = firstSubject; col < headers.length; col++) {
+      const name = norm(headers[col]);
+      if (/^(?:general\s+)?average(?:\s+for\s+the\s+term)?$/i.test(name)) averageCol = col;
+      else if (name && !/^(?:rank|(?:ga )?remarks)$/i.test(name)) subjects.push({ name, col });
+    }
+    return { subjects, averageCol, lrnCol, ...indexRows(rows, identityRow + 1, nameCol, lrnCol) };
+  }
+
+  function buildUpiSemesters(sheets, student, cfg) {
+    const subjects = [], averages = [];
+    const excluded = new Set(cfg.excludeFromAverage.map(key));
+    sheets.forEach((sheet, term) => {
+      const nameMatch = sheet.byName.get(key(student.name));
+      const row = sheet.byLrn.get(student.lrn) || ((!student.lrn || !norm(nameMatch?.[sheet.lrnCol])) ? nameMatch : null);
+      const readGrade = col => {
+        const grade = num(row?.[col]);
+        return grade === 0 ? null : grade;
+      };
+      const averageGrades = [];
+      for (const { name, col } of sheet.subjects) {
+        const grade = readGrade(col);
+        subjects.push(upiTermSubject(name, term, grade));
+        if (grade != null && !excluded.has(key(name).replace(/\s*\(HGP\)$/, ''))) averageGrades.push(grade);
+      }
+      const average = readGrade(sheet.averageCol);
+      averages.push(average ?? (averageGrades.length ? averageGrades.reduce((sum, grade) => sum + grade, 0) / averageGrades.length : null));
+    });
+    return { subjects, averages };
+  }
+
   function readUpiCard(wb, cfg) {
     const front = wb.Sheets['CARD FRONT'], back = wb.Sheets['CARD BACK'];
     if (!front || !back || ![3, 30, 56].every((row, i) => key(back['A' + row]?.v) === 'TERM ' + (i + 1))) return null;
@@ -126,9 +172,7 @@
     const subjects = termRows.flatMap((rows, i) => rows.flatMap(row => {
       const name = text(back, 'A' + row);
       if (!name) return [];
-      const activeTerms = [0, 1, 2].map(term => term === i);
-      return [{ name, activeTerms, grades: activeTerms.map(active => active ? grade('H' + row) : null),
-        termRemarks: activeTerms.map(active => active ? text(back, 'J' + row) : '') }];
+      return [upiTermSubject(name, i, grade('H' + row), text(back, 'J' + row))];
     }));
     const averages = [24, 50, 75].map(row => grade('H' + row));
     const values = [15, 21, 27, 34, 40, 47, 53, 60, 66].map((row, i) => {
@@ -155,7 +199,10 @@
       if (upi) return upi;
     }
     const g11Sheets = ['Core_Subjects', 'Elective_Subjects', 'Other_Subjects'];
-    const mode = g11Sheets.every(name => !!wb.Sheets[name]) ? 'terms-g11' :
+    const semesterNames = [S.sem1, S.sem2, '3rd Sem'];
+    const upiSemesterSheets = cfg.schoolId === 'ndupi' && semesterNames.every(name => !!wb.Sheets[name])
+      ? semesterNames.map(name => readUpiSemester(sheetRows(XLSX, wb, name), name)) : null;
+    const mode = upiSemesterSheets || g11Sheets.every(name => !!wb.Sheets[name]) ? 'terms-g11' :
       ['TERM 1', 'TERM 2', 'TERM 3', 'FINAL'].every(name => !!wb.Sheets[name]) ? 'terms' : 'quarters';
     const students = readStudents(sheetRows(XLSX, wb, S.students), mode);
     const vRows = sheetRows(XLSX, wb, S.values);
@@ -185,6 +232,7 @@
     };
     const shared = { mode, students, adviser: signature(/^(class\s+)?advis[eo]r$/i), principal: signature(/^(school\s+)?principal$/i), values: indexRows(vRows, 3, 2, 1),
       attendance: Object.assign({ months }, indexRows(aRows, 3, 2, 1)) };
+    if (upiSemesterSheets) return { ...shared, upiSemesterSheets, termValues: readTermValues(wb, cfg) };
     if (mode === 'terms-g11') {
       const gradeSheets = g11Sheets.map((name, i) => {
         const rows = sheetRows(XLSX, wb, name), headers = rows[0] || [];
@@ -284,7 +332,7 @@
       return { name: m.name, days, present, absent: days == null || present == null ? null : days - present,
         tardy: g(2), mass: threeTerms ? null : g(3) };
     });
-    const terms = model.mode === 'terms-g11' ? (() => {
+    const terms = model.upiSemesterSheets ? buildUpiSemesters(model.upiSemesterSheets, st, cfg) : model.mode === 'terms-g11' ? (() => {
       const subjects = model.gradeSheets.flatMap(sheet => {
         const row = find(sheet, st);
         return sheet.subjects.map(subject => {
