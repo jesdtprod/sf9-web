@@ -449,6 +449,23 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('selCardView').onchange();
   assert.match(get('status').textContent, /^Loaded/);
   assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
+
+  const staleHandle = {
+    queryPermission: async () => 'granted',
+    getFile: async () => ({ name: staleUpiWorkbook.name, arrayBuffer: async () => staleUpiWorkbook.buffer })
+  };
+  cache.set('workbook:ndupi', { ...staleUpiWorkbook, handle: staleHandle });
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(get('status').textContent, /Gen Average sheet.*Click Reload/);
+  let pickerOpens = 0;
+  browser.showOpenFilePicker = async () => { pickerOpens++; return [savedHandle]; };
+  await get('btnReload').onclick();
+  delete browser.showOpenFilePicker;
+  assert.equal(pickerOpens, 1);
+  assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
+  assert.equal(overallAverage(), '99.20');
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });

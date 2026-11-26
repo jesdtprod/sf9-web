@@ -97,9 +97,12 @@
   }
   const formatName = mode => mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
   const loadedCount = () => model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
+  function missingUpiAverageSheet() {
+    return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
+  }
   function workbookStatus(message) {
-    if (model.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0))) {
-      status('Term averages need the Gen Average sheet with 1ST, 2ND, and 3RD columns. Reload the updated Excel workbook.', true);
+    if (missingUpiAverageSheet()) {
+      status('This workbook copy needs the Gen Average sheet with 1ST, 2ND, and 3RD columns. Click Reload to select the updated Excel file.', true);
     } else {
       status(message);
     }
@@ -237,6 +240,7 @@
     ev.target.value = '';
   };
   $('btnReload').onclick = () => {
+    if (missingUpiAverageSheet()) return $('btnOpen').onclick();
     const generation = ++loadGeneration;
     if (handle) readHandle(handle, generation); else $('fileFallback').click();
   };
