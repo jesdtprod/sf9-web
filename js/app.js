@@ -476,6 +476,7 @@
       }).join('');
       const termAverage = averageRow('General Average for the Term', c.terms.averages[term], model.upiSemesterSheets ? c.terms.averageDisplay?.[term] : '');
       const overallAverage = term === 2 && model.upiSemesterSheets ?
+        '<tr class="upi-average-gap" aria-hidden="true"><td colspan="3"></td></tr>' +
         averageRow('General Average for All Three Terms', c.terms.generalAverage, c.terms.generalAverageDisplay) : '';
       return '<table class="upi-term-table upi-term-' + (term + 1) + '"><colgroup><col class="upi-subject"><col class="upi-grade"><col></colgroup>' +
         '<thead><tr><th scope="col">TERM ' + (term + 1) + '</th><th scope="col">Grade</th><th scope="col">Remarks</th></tr></thead><tbody>' + rows + '</tbody>' +

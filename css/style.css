@@ -469,6 +469,8 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .upi-term-table tfoot tr { height:28px; }
 .upi-term-table tfoot th { border:0; font-style:italic; text-decoration:underline; }
 .upi-term-table tfoot td { font-weight:700; }
+.upi-term-table tfoot .upi-average-gap { height:10px; }
+.upi-term-table tfoot .upi-average-gap td { border:0; padding:0; }
 .upi-markings, .upi-scale { table-layout:fixed; text-align:center; }
 .upi-markings { margin-bottom:8px; }
 .upi-markings caption { text-align:left; font-weight:700; margin-left:4px; }
