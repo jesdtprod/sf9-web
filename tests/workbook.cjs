@@ -395,7 +395,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(get('selFormat').value, 'terms-g12');
   assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct/);
   assert.match(tableFor(2), /Second Subject.*>77</);
-  const termAverage = term => tableFor(term).match(/General Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];
+  const termAverage = term => tableFor(term).match(/<th scope="row">Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];
   const overallAverage = () => tableFor(3).match(/General Average for All Three Terms<\/th><td[^>]+>([^<]*)<\/td>/)[1];
   assert.deepEqual([1, 2, 3].map(termAverage), ['', '', '']);
   assert.equal(overallAverage(), '');
