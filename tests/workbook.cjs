@@ -209,6 +209,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('cards').innerHTML, /Notre Dame of Sarmiento, Inc./);
   assert.match(get('cards').innerHTML, /Government Recognition No. 40 s., 1971/);
   assert.match(get('cards').innerHTML, /assets\/nds.png/);
+  assert.match(get('cards').innerHTML, /<b>Strand:<\/b>/);
   assert.doesNotMatch(get('cards').innerHTML, /Notre Dame of Parang/);
   assert.doesNotMatch(get('cards').innerHTML, /EDITED NDP/);
   const quartersBytes = X.write({ ...quarters, SheetNames: Object.keys(quarters.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
@@ -255,7 +256,9 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(get('workspaceSchool').textContent, 'Notre Dame of Upi, Inc.');
   assert.equal(get('schoolFavicon').href, 'assets/ndupi.png');
   assert.equal(JSON.parse(localStorage.getItem('ecard:last-workspace')).school, 'ndupi');
-  const reportsWithoutBranding = () => get('cards').innerHTML.replace(/<div class="front-school"[^>]*>.*?<\/div>(?=<h1 class="front-card-title">)/gs, '');
+  const reportsWithoutSchoolFields = () => get('cards').innerHTML
+    .replace(/<div class="front-school"[^>]*>.*?<\/div>(?=<h1 class="front-card-title">)/gs, '')
+    .replace(/<div class="f"><b>Strand:<\/b><span>[^<]*<\/span><\/div>/g, '');
   const renderSchoolReports = async (choose, fileName) => {
     const reports = [];
     get('btnChangeSchool').onclick();
@@ -276,12 +279,15 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
           assert.match(get('cards').innerHTML, /<h2>Notre Dame of Upi, Inc\.<\/h2><div class="report-school-address">Nuro, Upi, Maguindanao Del Norte<\/div><div class="school-recognition">School ID: 406074\nGovernment Recognition\nFirst &amp; Second Year No\. 315, s\. 1965\nThird &amp; Fourth Year No\. 206, s\. 1966<\/div>/);
           assert.match(get('cards').innerHTML, /assets\/ndupi\.png/);
         }
-        reports.push(reportsWithoutBranding());
+        const expectsStrand = choose !== 'chooseNdupi' && format !== 'terms';
+        assert.equal(get('cards').innerHTML.includes('<b>Strand:</b>'), expectsStrand);
+        reports.push(reportsWithoutSchoolFields());
         for (const printButton of ['btnPrint', 'btnPrintAll']) {
           const before = printed;
           get(printButton).onclick();
           assert.equal(printed, before + 1);
-          reports.push(reportsWithoutBranding());
+          assert.equal(get('cards').innerHTML.includes('<b>Strand:</b>'), expectsStrand);
+          reports.push(reportsWithoutSchoolFields());
         }
       }
     }
@@ -313,6 +319,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const singleCardBytes = X.write(singleCard, { type: 'buffer', bookType: 'xlsx' });
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
+  assert.doesNotMatch(get('cards').innerHTML, /<b>Strand:<\/b>/);
   assert.match(get('selFormat').innerHTML, /<option value="terms-g12">3 Semester - G12 \(Upi Only\)<\/option>/);
   assert.match(get('status').textContent, /blank card template/);
   assert.match(get('selStudent').innerHTML, /Blank card/);
