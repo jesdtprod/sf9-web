@@ -462,17 +462,20 @@
   function upiTermBackPage(c) {
     const termSubjects = [0, 1, 2].map(term => c.terms.subjects.filter(subject => !subject.activeTerms || subject.activeTerms[term]));
     const rowCount = termSubjects.reduce((count, subjects) => count + subjects.length, 0);
+    const averageRow = (label, value, display) => '<tr><th scope="row">' + label + '</th><td colspan="2" class="c upi-term-value">' +
+      esc(value == null ? '' : display || averageGrade(value)) + '</td></tr>';
     const termTables = termSubjects.map((subjects, term) => {
       const rows = subjects.map(subject => {
         const grade = subject.grades[term];
         const remark = subject.termRemarks?.[term] || E.remark(grade, cfg);
         return '<tr>' + cell(subject.name, 'l') + cell(sourceGrade(grade), 'c upi-term-value') + cell(remark, 'c upi-term-value') + '</tr>';
       }).join('');
-      const average = c.terms.averages[term];
-      const averageText = average == null ? '' : (model.upiSemesterSheets ? c.terms.averageDisplay?.[term] : '') || averageGrade(average);
+      const termAverage = averageRow('General Average for the Term', c.terms.averages[term], model.upiSemesterSheets ? c.terms.averageDisplay?.[term] : '');
+      const overallAverage = term === 2 && model.upiSemesterSheets ?
+        averageRow('General Average for All Three Terms', c.terms.generalAverage, c.terms.generalAverageDisplay) : '';
       return '<table class="upi-term-table upi-term-' + (term + 1) + '"><colgroup><col class="upi-subject"><col class="upi-grade"><col></colgroup>' +
         '<thead><tr><th scope="col">TERM ' + (term + 1) + '</th><th scope="col">Grade</th><th scope="col">Remarks</th></tr></thead><tbody>' + rows + '</tbody>' +
-        '<tfoot><tr><th scope="row">General Average for the Term</th><td colspan="2" class="c upi-term-value">' + esc(averageText) + '</td></tr></tfoot></table>';
+        '<tfoot>' + termAverage + overallAverage + '</tfoot></table>';
     }).join('');
     const marking = ([code, meaning]) => '<td>' + esc(code + ' - ' + meaning) + '</td>';
     const scale = termScale.map(row => '<tr><td>' + row.map(esc).join('</td><td>') + '</td></tr>').join('');

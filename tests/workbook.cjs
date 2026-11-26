@@ -396,19 +396,22 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct/);
   assert.match(tableFor(2), /Second Subject.*>77</);
   const termAverage = term => tableFor(term).match(/General Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];
+  const overallAverage = () => tableFor(3).match(/General Average for All Three Terms<\/th><td[^>]+>([^<]*)<\/td>/)[1];
   assert.deepEqual([1, 2, 3].map(termAverage), ['', '', '']);
+  assert.equal(overallAverage(), '');
   assert.match(get('status').textContent, /Gen Average sheet.*Reload/);
   const staleUpiWorkbook = cache.get('workbook:ndupi');
   assert.match(tableFor(3), /Third Subject<\/td><td class="c upi-term-value"><\/td>/);
 
   upiSemesters.Sheets['Gen Average'] = sheet([
     [null, null, null, null, 'General Average'],
-    [null, 'NO.', 'LRN NO.', 'STUDENT NAME', '2ND', '1ST', '3RD'],
-    [null, 1, 'OTHER-ID', 'TEST ONLY', 58, 59, 60],
-    [null, 2, 'TEST-1', 'TEST ONLY', 82.5, 91.25, null]
+    [null, 'NO.', 'LRN NO.', 'STUDENT NAME', '2ND', '1ST', 'Overall', '3RD'],
+    [null, 1, 'OTHER-ID', 'TEST ONLY', 58, 59, 60, 61],
+    [null, 2, 'TEST-1', 'TEST ONLY', 82.5, 91.25, 99.2, null]
   ]);
   upiSemesters.Sheets['Gen Average'].E4.z = '0.00';
   upiSemesters.Sheets['Gen Average'].F4.z = '0.00';
+  upiSemesters.Sheets['Gen Average'].G4.z = '0.00';
   upiSemesters.Sheets['1st Sem'] = semesterSheet(['First Subject', 'Homeroom (HGP)', 'Conduct', null, 'New Subject'], [90, 100, 100, null, 96]);
   upiSemesters.Sheets['2nd Sem'] = semesterSheet(['Renamed Second Subject'], [82]);
   upiSemesters.Sheets['3rd Sem'] = semesterSheet([], []);
@@ -418,9 +421,14 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(tableFor(2), /Renamed Second Subject.*>82</);
   assert.match(tableFor(3), /<tbody><\/tbody>/);
   assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
+  assert.equal(overallAverage(), '99.20');
   get('selCardView').value = 't2';
   get('selCardView').onchange();
   assert.deepEqual([1, 2, 3].map(termAverage), ['', '82.50', '']);
+  assert.equal(overallAverage(), '');
+  get('selCardView').value = 't3';
+  get('selCardView').onchange();
+  assert.equal(overallAverage(), '99.20');
   const latestUpiWorkbook = cache.get('workbook:ndupi');
   cache.set('workbook:ndupi', staleUpiWorkbook);
   get('btnChangeSchool').onclick();

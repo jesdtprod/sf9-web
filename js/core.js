@@ -154,7 +154,8 @@
     if (!table) return null;
     const headers = rows[table.identityRow];
     const columns = ['1ST', '2ND', '3RD'].map(term => headers.findIndex(value => key(value) === term));
-    return { ...table, columns };
+    const overallColumn = headers.findIndex(value => key(value) === 'OVERALL');
+    return { ...table, columns, overallColumn };
   }
 
   function buildUpiSemesters(model, student) {
@@ -169,7 +170,8 @@
     if (!table) return { subjects, averages: [null, null, null] };
     const row = findUpiStudentRow(table, student);
     const averages = table.columns.map(col => num(row?.[col]));
-    return { subjects, averages, averageDisplay: table.columns.map(col => norm(displayGrade(row, col))) };
+    return { subjects, averages, averageDisplay: table.columns.map(col => norm(displayGrade(row, col))),
+      generalAverage: num(row?.[table.overallColumn]), generalAverageDisplay: norm(displayGrade(row, table.overallColumn)) };
   }
 
   function readUpiCard(wb, cfg) {
