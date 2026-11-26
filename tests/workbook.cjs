@@ -239,6 +239,50 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(mathRow[0], />83<\/span>/, 'Final sheet grade is visible');
   assert.match(mathRow[0], />PASSED<\/span>/, 'Subject remark is visible');
   assert.match(get('cards').innerHTML, /General Average<\/th><td class="c"><span class="back-text">81\.00<\/span>/, 'G7-G10 general average is the mean of term averages with two decimals');
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  assert.equal(get('workspaceSchool').textContent, 'Notre Dame of Upi, Inc.');
+  assert.equal(get('schoolFavicon').href, 'assets/ndupi.png');
+  assert.equal(JSON.parse(localStorage.getItem('ecard:last-workspace')).school, 'ndupi');
+  const reportsWithoutBranding = () => get('cards').innerHTML.replace(/<div class="front-school"[^>]*>.*?<\/div>(?=<h1 class="front-card-title">)/gs, '');
+  const renderSchoolReports = async (choose, fileName) => {
+    const reports = [];
+    for (const [format, workbook, views] of [
+      ['terms', terms, ['whole', 't1', 't2', 't3']],
+      ['terms-g11', wb, ['whole', 't1', 't2', 't3']],
+      ['quarters', quarters, ['whole', 'q1', 'q2', 'q3', 'q4']]
+    ]) {
+      get('btnChangeSchool').onclick();
+      get(choose).onclick();
+      const data = X.write({ ...workbook, SheetNames: Object.keys(workbook.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
+      await get('fileFallback').onchange({ target: { files: [{ name: fileName, arrayBuffer: async () => data }], value: '' } });
+      assert.equal(get('selFormat').value, format);
+      for (const view of views) {
+        get('selCardView').value = view;
+        get('selCardView').onchange();
+        assert.match(get('cards').innerHTML, /card-spread/);
+        if (choose === 'chooseNdupi') {
+          assert.match(get('cards').innerHTML, /<h2>Notre Dame of Upi, Inc\.<\/h2><div class="report-school-address">Nuro, Upi, Maguindanao Del Norte<\/div><div class="school-recognition">School ID: 406074\nGovernment Recognition\nFirst &amp; Second Year No\. 315, s\. 1965\nThird &amp; Fourth Year No\. 206, s\. 1966<\/div>/);
+          assert.match(get('cards').innerHTML, /assets\/ndupi\.png/);
+        }
+        reports.push(reportsWithoutBranding());
+        for (const printButton of ['btnPrint', 'btnPrintAll']) {
+          const before = printed;
+          get(printButton).onclick();
+          assert.equal(printed, before + 1);
+          reports.push(reportsWithoutBranding());
+        }
+      }
+    }
+    return reports;
+  };
+  const upiReports = await renderSchoolReports('chooseNdupi', 'TEST ONLY NDUPI.xlsx');
+  assert.equal(cache.get('workbook:ndupi').name, 'TEST ONLY NDUPI.xlsx');
+  names.delete('ecard:signatories:ndp');
+  const parangReports = await renderSchoolReports('chooseNdp', 'TEST ONLY NDP.xlsx');
+  assert.deepEqual(upiReports, parangReports, 'Upi and Parang render and print the same report data');
+  assert.equal(cache.get('workbook:ndupi').name, 'TEST ONLY NDUPI.xlsx');
+  assert.equal(cache.get('workbook:ndp').name, 'TEST ONLY NDP.xlsx');
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });
@@ -286,7 +330,7 @@ for (const [value, finalRemark, avgRemark] of [[74.4, 'FAILED', 'FAILED'], [74.5
 console.log('Final-rating rounding and unrounded average pass boundaries passed for all formats.');
 
 // Sarmiento final remarks use the source value, even when display rounds to 75.
-for (const schoolId of ['nds', 'ndp']) {
+for (const schoolId of ['nds', 'ndp', 'ndupi']) {
   const schoolCfg = { ...cfg, schoolId };
   for (const value of [74.49, 74.5, 74.99, 75]) {
     const book = base();

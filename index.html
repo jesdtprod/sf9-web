@@ -7,7 +7,7 @@
 <script>
 try {
   const saved = JSON.parse(localStorage.getItem('ecard:last-workspace'));
-  if (saved && ['ndp', 'nds'].includes(saved.school)) document.documentElement.classList.add('restoring-workspace');
+  if (saved && ['ndp', 'nds', 'ndupi'].includes(saved.school)) document.documentElement.classList.add('restoring-workspace');
 } catch (e) { /* Show school selection when storage is unavailable. */ }
 </script>
 <style>.restoring-workspace #schoolLanding { display:none !important; }</style>
@@ -84,6 +84,39 @@ try {
           </div>
           <button id="chooseNds" class="btn primary school-cta">
             <span class="btn-label">Use NDS Template</span>
+            <span class="cta-arrow-wrap" aria-hidden="true">
+              <svg class="btn-icon cta-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </span>
+          </button>
+        </div>
+      </article>
+      <article class="school-choice" data-school="ndupi">
+        <div class="school-card-hero">
+          <div class="school-card-top">
+            <span class="school-code"><span class="school-code-dot" aria-hidden="true"></span>NDUPI</span>
+            <span class="school-meta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 15.09 8.26 22 9.27 17 14.14 18.21 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+              Gov. Rec. Nos. 315, s. 1965 &amp; 206, s. 1966
+            </span>
+          </div>
+        </div>
+        <div class="school-seal-wrap">
+          <div class="school-seal-ring" aria-hidden="true"></div>
+          <img src="assets/ndupi.png" alt="Notre Dame of Upi, Inc. school seal">
+        </div>
+        <div class="school-card-body">
+          <h2>Notre Dame of Upi, Inc.</h2>
+          <p class="school-address">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Nuro, Upi, Maguindanao Del Norte</span>
+          </p>
+          <div class="school-tags" aria-label="Supported report card levels">
+            <span class="school-tag">JHS G7–10</span>
+            <span class="school-tag">SHS G11–12</span>
+            <span class="school-tag">SF9 Official</span>
+          </div>
+          <button id="chooseNdupi" class="btn primary school-cta">
+            <span class="btn-label">Use NDUPI Template</span>
             <span class="cta-arrow-wrap" aria-hidden="true">
               <svg class="btn-icon cta-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </span>

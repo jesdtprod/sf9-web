@@ -12,7 +12,13 @@ window.ECARD_CONFIG = {
   },
   templates: {
     ndp: { name: 'Notre Dame of Parang, Inc.', address: 'Mabolo St., Poblacion I, Parang, Maguindanao del Norte', recognition: 'Government Recognition No. 139 s., 1967', logo: 'assets/ndp.png' },
-    nds: { name: 'Notre Dame of Sarmiento, Inc.', address: 'Sarmiento, Parang, Maguindanao Del Norte', recognition: 'Government Recognition No. 40 s., 1971', logo: 'assets/nds.png' }
+    nds: { name: 'Notre Dame of Sarmiento, Inc.', address: 'Sarmiento, Parang, Maguindanao Del Norte', recognition: 'Government Recognition No. 40 s., 1971', logo: 'assets/nds.png' },
+    ndupi: {
+      name: 'Notre Dame of Upi, Inc.',
+      address: 'Nuro, Upi, Maguindanao Del Norte',
+      recognition: 'School ID: 406074\nGovernment Recognition\nFirst & Second Year No. 315, s. 1965\nThird & Fourth Year No. 206, s. 1966',
+      logo: 'assets/ndupi.png'
+    }
   },
 
   // sheet names inside the Excel file
