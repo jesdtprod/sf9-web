@@ -97,6 +97,13 @@
   }
   const formatName = mode => mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
   const loadedCount = () => model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
+  function workbookStatus(message) {
+    if (model.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0))) {
+      status('Term averages need the Gen Average sheet with 1ST, 2ND, and 3RD columns. Reload the updated Excel workbook.', true);
+    } else {
+      status(message);
+    }
+  }
   function showWorkbookPrompt(mismatch = false) {
     $('cards').innerHTML = '<section class="workbook-welcome no-print" aria-labelledby="workbookWelcomeTitle">' +
       '<div class="workbook-school"><img src="' + esc(cfg.school.logo) + '" alt=""><div><span>REPORT CARD WORKSPACE</span><strong>' + esc(cfg.school.name) + '</strong></div></div>' +
@@ -147,7 +154,7 @@
       formatSelect.value = model.format;
       fillStudents();
       updateNavigation();
-      status('Loaded "' + label + '" - ' + loadedCount() + '.');
+      workbookStatus('Loaded "' + label + '" - ' + loadedCount() + '.');
       return true;
     } catch (e) {
       if (generation === loadGeneration) status(e.message || String(e), true);
@@ -246,24 +253,29 @@
     }
     // Legacy records stored their handle separately; newly saved records bind it to the bytes.
     const savedHandle = Object.prototype.hasOwnProperty.call(cached, 'handle') ? cached.handle : legacyHandle;
+    let originalUnavailable = false;
+    if (savedHandle) {
+      try {
+        const permission = await savedHandle.queryPermission({ mode: 'read' });
+        if (generation !== loadGeneration) return;
+        if (permission === 'granted') {
+          const file = await savedHandle.getFile();
+          if (await loadFile(file, $('btnReload'), generation, savedHandle)) return;
+          originalUnavailable = true;
+        }
+      } catch (e) {
+        originalUnavailable = true;
+      }
+    }
+    if (generation !== loadGeneration) return;
     if (!loadBuffer(cached.buffer, cached.name, generation)) {
       showWorkbookPrompt();
       return;
     }
     handle = savedHandle || null;
     $('btnReload').hidden = false;
-    status('Restored "' + cached.name + '" - ' + loadedCount() + '. Saved local copy; ' + (savedHandle ? 'use Reload' : 'use Reload and select the file again') + ' after editing Excel.');
-    if (!savedHandle) return;
-    try {
-      const permission = await savedHandle.queryPermission({ mode: 'read' });
-      if (generation !== loadGeneration || handle !== savedHandle) return;
-      if (permission === 'granted') {
-        const file = await savedHandle.getFile();
-        await loadFile(file, $('btnReload'), generation, savedHandle);
-      }
-    } catch (e) {
-      if (generation === loadGeneration) status('Showing the saved workbook. The original file is unavailable; open it again to update.');
-    }
+    workbookStatus(originalUnavailable ? 'Showing the saved workbook. The original file is unavailable; open it again to update.' :
+      'Restored "' + cached.name + '" - ' + loadedCount() + '. Saved local copy; ' + (savedHandle ? 'use Reload' : 'use Reload and select the file again') + ' after editing Excel.');
   }
 
   /* ---------- section / student pickers ---------- */

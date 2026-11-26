@@ -390,6 +390,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(tableFor(2), /Second Subject.*>77</);
   const termAverage = term => tableFor(term).match(/General Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];
   assert.deepEqual([1, 2, 3].map(termAverage), ['', '', '']);
+  assert.match(get('status').textContent, /Gen Average sheet.*Reload/);
+  const staleUpiWorkbook = cache.get('workbook:ndupi');
   assert.match(tableFor(3), /Third Subject<\/td><td class="c upi-term-value"><\/td>/);
 
   upiSemesters.Sheets['Gen Average'] = sheet([
@@ -412,6 +414,26 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('selCardView').value = 't2';
   get('selCardView').onchange();
   assert.deepEqual([1, 2, 3].map(termAverage), ['', '82.50', '']);
+  const latestUpiWorkbook = cache.get('workbook:ndupi');
+  cache.set('workbook:ndupi', staleUpiWorkbook);
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(get('status').textContent, /Gen Average sheet.*Reload/);
+  assert.deepEqual([1, 2, 3].map(termAverage), ['', '', '']);
+
+  const savedHandle = {
+    queryPermission: async () => 'granted',
+    getFile: async () => ({ name: latestUpiWorkbook.name, arrayBuffer: async () => latestUpiWorkbook.buffer })
+  };
+  cache.set('workbook:ndupi', { ...staleUpiWorkbook, handle: savedHandle });
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  get('selCardView').value = 'whole';
+  get('selCardView').onchange();
+  assert.match(get('status').textContent, /^Loaded/);
+  assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });
