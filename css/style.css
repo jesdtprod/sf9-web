@@ -478,8 +478,8 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .upi-term-back .back-values .values-quarter { width:7.33%; }
 .upi-term-back .back-values thead th { background:#fff; }
 .upi-term-back .back-values tbody td { letter-spacing:0; }
-.upi-scale { margin-top:10px; font-size:11pt; line-height:1.25; }
-.upi-term-back .upi-scale :is(th,td) { border:0; padding:3px 4px; text-align:left; }
+.upi-scale { margin-top:8px; }
+.upi-term-back .upi-scale :is(th,td) { border:0; text-align:left; }
 
 /* Terms 2 and 3 print only new values over the previously printed card. */
 .term-2-values-only .page *, .term-3-values-only .page *,
