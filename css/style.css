@@ -15,7 +15,7 @@ html, body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:var(--i
 .school-choice::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(360px circle at var(--card-x,50%) var(--card-y,0%),rgba(46,143,85,.09),transparent 68%); opacity:0; transition:opacity .25s ease; }
 .school-choice:hover, .school-choice:focus-within { transform:perspective(950px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-6px) scale(1.014); border-color:rgba(31,95,58,.32); box-shadow:0 26px 50px -14px rgba(16,44,29,.18),0 8px 20px rgba(16,44,29,.07),inset 0 1px 0 #fff; }
 .school-choice:hover::after { opacity:1; }
-.school-card-hero { position:relative; width:100%; height:106px; padding:18px 22px 0; background:radial-gradient(120% 120% at 50% 100%,rgba(31,95,58,.12) 0%,rgba(31,95,58,.03) 65%,transparent 100%),linear-gradient(135deg,#e6f3eb 0%,#f2f9f5 50%,#e2f1e8 100%); border-bottom:1px solid rgba(31,95,58,.09); overflow:hidden; }
+.school-card-hero { position:relative; width:100%; min-height:106px; padding:18px 22px 62px; background:radial-gradient(120% 120% at 50% 100%,rgba(31,95,58,.12) 0%,rgba(31,95,58,.03) 65%,transparent 100%),linear-gradient(135deg,#e6f3eb 0%,#f2f9f5 50%,#e2f1e8 100%); border-bottom:1px solid rgba(31,95,58,.09); overflow:hidden; }
 .school-card-hero::before { content:""; position:absolute; left:50%; bottom:-68px; width:190px; height:190px; transform:translateX(-50%); border-radius:50%; border:1px dashed rgba(31,95,58,.16); background:radial-gradient(circle,rgba(255,255,255,.65) 0%,transparent 70%); pointer-events:none; }
 .school-card-hero::after { content:""; position:absolute; top:0; left:0; right:0; height:3.5px; background:linear-gradient(90deg,#1b5734,#35965c,#1b5734); }
 .school-card-top { position:relative; z-index:1; width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -117,7 +117,7 @@ html, body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:var(--i
 @media(max-width:768px) {
   .school-choices { grid-template-columns:1fr; max-width:460px; gap:18px; margin:26px 0 20px; }
   .school-landing { padding:32px 16px; justify-content:flex-start; }
-  .school-card-hero { height:96px; padding:14px 18px 0; }
+  .school-card-hero { min-height:96px; padding:14px 18px 56px; }
   .school-card-body { padding:0 20px 22px; }
   .school-seal-wrap { width:108px; height:108px; margin-top:-48px; }
   .landing-note { border-radius:14px; text-align:left; }
