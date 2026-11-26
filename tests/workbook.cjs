@@ -386,18 +386,32 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const tableFor = term => get('cards').innerHTML.match(new RegExp('<table class="upi-term-table upi-term-' + term + '">.*?</table>'))[0];
   await openUpiSemesters();
   assert.equal(get('selFormat').value, 'terms-g12');
-  assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct.*General Average for the Term.*>85</);
-  assert.match(tableFor(2), /Second Subject.*>77<.*General Average for the Term.*>81</);
+  assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct/);
+  assert.match(tableFor(2), /Second Subject.*>77</);
+  const termAverage = term => tableFor(term).match(/General Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];
+  assert.deepEqual([1, 2, 3].map(termAverage), ['', '', '']);
   assert.match(tableFor(3), /Third Subject<\/td><td class="c upi-term-value"><\/td>/);
 
+  upiSemesters.Sheets['Gen Average'] = sheet([
+    [null, null, null, null, 'General Average'],
+    [null, 'NO.', 'LRN NO.', 'STUDENT NAME', '2ND', '1ST', '3RD'],
+    [null, 1, 'OTHER-ID', 'TEST ONLY', 58, 59, 60],
+    [null, 2, 'TEST-1', 'TEST ONLY', 82.5, 91.25, null]
+  ]);
+  upiSemesters.Sheets['Gen Average'].E4.z = '0.00';
+  upiSemesters.Sheets['Gen Average'].F4.z = '0.00';
   upiSemesters.Sheets['1st Sem'] = semesterSheet(['First Subject', 'Homeroom (HGP)', 'Conduct', null, 'New Subject'], [90, 100, 100, null, 96]);
   upiSemesters.Sheets['2nd Sem'] = semesterSheet(['Renamed Second Subject'], [82]);
   upiSemesters.Sheets['3rd Sem'] = semesterSheet([], []);
   await openUpiSemesters();
   assert.doesNotMatch(get('cards').innerHTML, /Remove Me|Third Subject/);
-  assert.match(tableFor(1), /New Subject.*>96<.*General Average for the Term.*>93</);
-  assert.match(tableFor(2), /Renamed Second Subject.*>82<.*General Average for the Term.*>82</);
+  assert.match(tableFor(1), /New Subject.*>96</);
+  assert.match(tableFor(2), /Renamed Second Subject.*>82</);
   assert.match(tableFor(3), /<tbody><\/tbody>/);
+  assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
+  get('selCardView').value = 't2';
+  get('selCardView').onchange();
+  assert.deepEqual([1, 2, 3].map(termAverage), ['', '82.50', '']);
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });
