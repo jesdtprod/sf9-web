@@ -349,7 +349,7 @@
   const remarkCell = r => '<td class="c ' + (r === 'FAILED' ? 'fail' : '') + '">' + esc(r) + '</td>';
   const field = (label, val) => '<div class="f' + (label === 'Section:' ? ' section-field' : '') + '"><b>' + label + '</b><span>' + esc(val) + '</span></div>';
 
-  function attendanceTable(c) {
+  function attendanceTable(c, threeTerms) {
     const m = c.months;
     const zero = v => (v == null || (v === 0 && !c.showAttendanceZero) ? '' : v);
     const row = (label, k, blank0) => '<tr><th scope="row">' + label + '</th>' +
@@ -358,26 +358,30 @@
     return '<table class="front-attendance"><colgroup><col class="attendance-label"><col span="' + (m.length + 1) + '"></colgroup><thead><tr><th></th>' +
       m.map(x => '<th scope="col"><span>' + esc(x.name.toUpperCase()) + '</span></th>').join('') + '<th scope="col"><span>TOTAL</span></th></tr></thead><tbody>' +
       row('No. of Days', 'days', true) + row('No. of Days<br>Present', 'present', true) +
-      (isTerms(c) ? row('No. of Days<br>Absent', 'absent', false) + '<tr class="term-attendance-spacer" aria-hidden="true"><td colspan="' + (m.length + 2) + '"></td></tr>' + row('Tardy', 'tardy', false) : row('Tardy', 'tardy', false) + row('Mass<br>Attendance', 'mass', true)) + '</tbody></table>';
+      (threeTerms ? row('No. of Days<br>Absent', 'absent', false) + '<tr class="term-attendance-spacer" aria-hidden="true"><td colspan="' + (m.length + 2) + '"></td></tr>' + row('Tardy', 'tardy', false) : row('Tardy', 'tardy', false) + row('Mass<br>Attendance', 'mass', true)) + '</tbody></table>';
+  }
+
+  function frontRecords(c) {
+    const threeTerms = selectedFormat() === upiFormat || isTerms(c);
+    const blank = '<span class="write-line"></span>';
+    return '<div class="col front-records' + (threeTerms ? ' term-records' : '') + '">' +
+        '<h3 class="front-heading attendance-heading">ATTENDANCE RECORD</h3>' + attendanceTable(c, threeTerms) +
+        '<h3 class="front-heading parent-heading">PARENT&#39;S / GUARDIAN&#39;S SIGNATURE</h3>' +
+        '<div class="quarter-signatures">' + (threeTerms ? ['1st Term', '2nd Term', '3rd Term'] : ['1st Quarter', '2nd Quarter', '3rd Quarter', '4th Quarter']).map(label => '<div><span>' + label + '</span>' + blank + '</div>').join('') + '</div>' +
+        '<h3 class="front-heading">CERTIFICATE OF TRANSFER</h3>' +
+        '<div class="transfer-row"><span>Admitted to Grade:</span>' + blank + '<span>Section:</span>' + blank + '</div>' +
+        '<div class="transfer-row"><span>' + (threeTerms ? 'Eligible for Admission to Grade:' : 'Eligible for Transfer to') + '</span>' + blank + '</div>' +
+        '<div class="transfer-approval">Approved by:<div class="approval-signatures"><div>' + blank + '<b>School Principal</b></div><div>' + blank + '<b>Class Adviser</b></div></div></div>' +
+        '<h3 class="front-heading cancel-heading">CANCELLATION OF ELIGIBILITY TO TRANSFER</h3>' +
+        '<div class="cancellation-fields"><div class="transfer-row"><span>Admitted In:</span>' + blank + '</div><div class="transfer-row"><span>Date:</span>' + blank + '</div></div>' +
+        '<div class="cancellation-approval"><span>Approved by:</span><div>' + blank + '<b>School Principal</b></div></div>' +
+      '</div>';
   }
 
   function frontPage(c) {
     const s = c.student, seniorHigh = c.mode !== 'terms' || isUpiGrade12(c);
     const sc = Object.assign({}, cfg.school, { adviser: c.adviser || '', principal: c.principal || '' }, isTerms(c) ? { subtitle: seniorHigh ? 'Senior High School' : 'Junior High School', title: "LEARNER'S PROGRESS REPORT CARD", adviser: c.adviser || '', principal: c.principal || '' } : {});
-    const blank = '<span class="write-line"></span>';
-    return '<section class="page front' + (isTerms(c) ? ' term-front' : '') + '">' +
-      '<div class="col front-records">' +
-        '<h3 class="front-heading attendance-heading">ATTENDANCE RECORD</h3>' + attendanceTable(c) +
-        '<h3 class="front-heading parent-heading">PARENT&#39;S / GUARDIAN&#39;S SIGNATURE</h3>' +
-        '<div class="quarter-signatures">' + (isTerms(c) ? ['1st', '2nd', '3rd'] : ['1st', '2nd', '3rd', '4th']).map(q => '<div><span>' + q + (isTerms(c) ? ' Term' : ' Quarter') + '</span>' + blank + '</div>').join('') + '</div>' +
-        '<h3 class="front-heading">CERTIFICATE OF TRANSFER</h3>' +
-        '<div class="transfer-row"><span>Admitted to Grade:</span>' + blank + '<span>Section:</span>' + blank + '</div>' +
-        '<div class="transfer-row"><span>' + (isTerms(c) ? 'Eligible for Admission to Grade:' : 'Eligible for Transfer to') + '</span>' + blank + '</div>' +
-        '<div class="transfer-approval">Approved by:<div class="approval-signatures"><div>' + blank + '<b>School Principal</b></div><div>' + blank + '<b>Class Adviser</b></div></div></div>' +
-        '<h3 class="front-heading cancel-heading">CANCELLATION OF ELIGIBILITY TO TRANSFER</h3>' +
-        '<div class="cancellation-fields"><div class="transfer-row"><span>Admitted In:</span>' + blank + '</div><div class="transfer-row"><span>Date:</span>' + blank + '</div></div>' +
-        '<div class="cancellation-approval"><span>Approved by:</span><div>' + blank + '<b>School Principal</b></div></div>' +
-      '</div>' +
+    return '<section class="page front' + (isTerms(c) ? ' term-front' : '') + '">' + frontRecords(c) +
       '<div class="col front-cover">' +
         '<div class="front-school" data-school="' + esc(schoolId) + '"><div class="school-emblem"><span>' + (seniorHigh ? 'SF 9-SHS' : 'SF 9-JHS') + '</span><img src="assets/deped.png" alt="School seal"></div><div class="school-name"><h2>' + esc(sc.name) + '</h2>' +
         (sc.address ? '<div class="report-school-address">' + esc(sc.address) + '</div>' : '') +

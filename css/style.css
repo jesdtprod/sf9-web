@@ -369,12 +369,12 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .cover-signatures b { display:block; margin-top:3px; font-size:8.5pt; }
 
 /* ---------- three-term front page ---------- */
-.term-front .front-attendance .attendance-label { width:18.5%; }
-.term-front .front-attendance tbody tr.term-attendance-spacer { height:14px; }
-.term-front .front-attendance .term-attendance-spacer td { border:0; padding:0; }
-.term-front .parent-heading { margin-top:42px; }
-.term-front .transfer-approval { margin-top:18px; }
-.term-front .approval-signatures { margin-top:22px; }
+.term-records .front-attendance .attendance-label { width:18.5%; }
+.term-records .front-attendance tbody tr.term-attendance-spacer { height:14px; }
+.term-records .front-attendance .term-attendance-spacer td { border:0; padding:0; }
+.term-records .parent-heading { margin-top:42px; }
+.term-records .transfer-approval { margin-top:18px; }
+.term-records .approval-signatures { margin-top:22px; }
 .term-front .front-cover { grid-template-rows:115px 165px 155px 145px 1fr; }
 .term-front .front-school { align-items:flex-start; }
 .term-front .school-name .school-recognition { font-size:8.5pt; }

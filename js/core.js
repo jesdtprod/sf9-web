@@ -108,6 +108,14 @@
     return values.length === 9 ? values : cfg.values;
   }
 
+  function attendanceTotals(months, fallback = {}) {
+    const sum = key => {
+      const counts = months.map(month => month[key]).filter(count => count != null);
+      return counts.length ? counts.reduce((total, count) => total + count, 0) : (fallback[key] ?? null);
+    };
+    return { days: sum('days'), present: sum('present'), absent: sum('absent'), tardy: sum('tardy'), mass: sum('mass') };
+  }
+
   function readUpiCard(wb, cfg) {
     const front = wb.Sheets['CARD FRONT'], back = wb.Sheets['CARD BACK'];
     if (!front || !back || ![3, 30, 56].every((row, i) => key(back['A' + row]?.v) === 'TERM ' + (i + 1))) return null;
@@ -136,7 +144,7 @@
     const student = { name: text(front, 'O14'), sex: text(front, 'R16'), grade: text(front, 'O18') || 'Grade 12',
       section: text(front, 'R18'), schoolYear: text(front, 'P20'), strand: text(front, 'P22') };
     const card = { mode: 'terms-g11', upiCardBack: true, student, age: text(front, 'O16'), adviser: text(front, 'Q39'), principal: text(front, 'N44'),
-      terms: { subjects, averages }, values, months, total: attendance('L') };
+      terms: { subjects, averages }, values, months, total: attendanceTotals(months, attendance('L')) };
     return { mode: card.mode, students: [student], adviser: card.adviser, principal: card.principal, card };
   }
 
@@ -276,7 +284,6 @@
       return { name: m.name, days, present, absent: days == null || present == null ? null : days - present,
         tardy: g(2), mass: threeTerms ? null : g(3) };
     });
-    const sum = k => { const v = months.map(m => m[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
     const terms = model.mode === 'terms-g11' ? (() => {
       const subjects = model.gradeSheets.flatMap(sheet => {
         const row = find(sheet, st);
@@ -314,7 +321,7 @@
       sem1: terms ? null : buildSem(model.sem1, st, cfg, 1),
       sem2: terms ? null : buildSem(model.sem2, st, cfg, 2),
       values, months,
-      total: { days: sum('days'), present: sum('present'), absent: sum('absent'), tardy: sum('tardy'), mass: sum('mass') }
+      total: attendanceTotals(months)
     };
   }
 

@@ -294,6 +294,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     X.utils.sheet_add_aoa(back, [[value]], { origin: address });
   }
   X.utils.sheet_add_aoa(front, [['Name:']], { origin: 'N14' });
+  X.utils.sheet_add_aoa(front, [['June'], [20], [19], [1]], { origin: 'B4' });
   X.utils.book_append_sheet(singleCard, front, 'CARD FRONT');
   X.utils.book_append_sheet(singleCard, back, 'CARD BACK');
   assert.throws(() => E.parse(X, singleCard, { ...cfg, schoolId: 'nds' }), /no sheet named "Students"/);
@@ -308,12 +309,18 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('selStudent').innerHTML, /Blank card/);
   get('selCardView').value = 'whole';
   get('selCardView').onchange();
+  const frontRecords = () => get('cards').innerHTML.match(/<div class="col front-records[^>]*>[\s\S]+?(?=<div class="col front-cover">)/)[0];
+  const upiRecords = frontRecords();
+  assert.match(upiRecords, /No\. of Days<br>Absent<\/th><td>1<\/td><td class="c">1<\/td>/);
+  assert.match(upiRecords, /1st Term.*2nd Term.*3rd Term.*Eligible for Admission to Grade:/);
+  assert.doesNotMatch(upiRecords, /Quarter|Mass<br>Attendance/);
   const upiBack = get('cards').innerHTML.split('page back upi-term-back')[1];
   assert.match(upiBack, /TERM 1.*Subject One.*>85<.*>Passed<.*>86<.*TERM 2.*Subject Two.*>90<.*>91<.*TERM 3.*Subject Three.*>92<.*>93</);
   assert.match(upiBack, /Observed Values.*AO - Always Observed.*Core Values.*Test behavior statement.*>AO<.*Descriptors.*Advancing.*Emerging/);
   get('selCardView').value = 't2';
   get('selCardView').onchange();
   get('btnPrint').onclick();
+  const upiTermRecords = frontRecords();
   assert.match(get('cards').innerHTML, /term-2-values-only.*upi-term-1.*Subject One<\/td><td class="c upi-term-value"><\/td>.*upi-term-2.*Subject Two.*>90<.*upi-term-3.*Subject Three<\/td><td class="c upi-term-value"><\/td>/);
   get('selFormat').value = 'terms-g11';
   get('selFormat').change();
@@ -324,6 +331,10 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
 
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G11.xlsx', arrayBuffer: async () => bytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g11');
+  assert.equal(frontRecords(), upiTermRecords);
+  get('selCardView').value = 'whole';
+  get('selCardView').onchange();
+  assert.equal(frontRecords(), upiRecords);
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
 
