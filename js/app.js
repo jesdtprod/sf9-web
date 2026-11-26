@@ -573,6 +573,13 @@
     }, 220);
   };
 
+  function updateSchoolFormats() {
+    const previousFormat = selectedFormat();
+    const upiSelected = schoolId === 'ndupi';
+    formatSelect.innerHTML = standardFormatOptions + (upiSelected ? '<option value="' + upiFormat + '">' + upiFormatName + '</option>' : '');
+    formatSelect.value = previousFormat === upiFormat && !upiSelected ? 'terms-g11' : previousFormat;
+  }
+
   function chooseSchool(id, savedWorkspace = null) {
     ++loadGeneration;
     schoolId = id;
@@ -600,9 +607,7 @@
     $('signatureSettings').hidden = true;
     $('btnSignatories').setAttribute('aria-expanded', 'false');
     Object.assign(cfg.school, cfg.templates[id]);
-    const previousFormat = selectedFormat();
-    formatSelect.innerHTML = standardFormatOptions + (id === 'ndupi' ? '<option value="' + upiFormat + '">' + upiFormatName + '</option>' : '');
-    formatSelect.value = previousFormat === upiFormat && id !== 'ndupi' ? 'terms-g11' : previousFormat;
+    updateSchoolFormats();
     model = null; handle = null; visible = [];
     $('selStudent').innerHTML = '';
     $('btnReload').hidden = true;
@@ -637,8 +642,12 @@
     try { localStorage.removeItem('ecard:last-workspace'); } catch (e) { /* Storage may be unavailable. */ }
     ++loadGeneration;
     model = null; handle = null; visible = [];
+    schoolId = null;
+    cfg.schoolId = null;
     $('schoolWorkspace').hidden = true;
     $('schoolLanding').hidden = false;
+    updateSchoolFormats();
+    window.ECardDropdowns.sync();
     $('schoolFavicon').href = 'assets/deped.png';
     document.title = 'E-Card DepEd SF9';
     redrawLanding();

@@ -348,6 +348,11 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
 
+  get('btnChangeSchool').onclick();
+  assert.equal(get('schoolLanding').hidden, false);
+  assert.doesNotMatch(get('selFormat').innerHTML, /value="terms-g12"/);
+  assert.notEqual(get('selFormat').value, 'terms-g12');
+
   const grade12 = structuredClone(wb);
   grade12.Sheets.Students.H4.v = 'GRADE 12';
   const grade12Bytes = X.write({ ...grade12, SheetNames: Object.keys(grade12.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
