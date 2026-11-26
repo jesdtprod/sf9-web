@@ -23,7 +23,7 @@
     if (!schoolId || $('schoolWorkspace').hidden) return;
     try {
       localStorage.setItem('ecard:last-workspace', JSON.stringify({
-        school: schoolId, format: selectedFormat(), workbookFormat: model?.format, view: $('selCardView').value,
+        school: schoolId, format: selectedFormat(), view: $('selCardView').value,
         student: $('selStudent').value, settings: !$('signatureSettings').hidden,
         zoom: userZoom
       }));
@@ -102,14 +102,12 @@
       '<div class="workbook-school"><img src="' + esc(cfg.school.logo) + '" alt=""><div><span>REPORT CARD WORKSPACE</span><strong>' + esc(cfg.school.name) + '</strong></div></div>' +
       '<div class="workbook-welcome-body"><div class="workbook-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>' +
       '<h2 id="workbookWelcomeTitle">' + (mismatch ? 'Open a matching workbook' : 'Ready to prepare your report cards?') + '</h2><p>' +
-      (mismatch ? 'This workbook uses a different report card format.<br class="workbook-break"> Open a matching file or return to your loaded cards.' : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.') + '</p>' +
+      (mismatch ? 'Open an Excel workbook to load its report card format automatically.' : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.') + '</p>' +
       (mismatch ? '<div class="workbook-formats"><div><span>LOADED WORKBOOK</span><strong>' + esc(formatName(model.format)) + '</strong></div><div><span>SELECTED FORMAT</span><strong>' + esc(formatName(selectedFormat())) + '</strong></div></div>' : '') +
-      '<div class="workbook-actions"><button id="btnEmptyOpen" class="btn primary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>Open Excel File</button>' +
-      (mismatch ? '<button id="btnReturnFormat" class="btn">Return to Loaded Cards</button>' : '') + '</div>' +
+      '<div class="workbook-actions"><button id="btnEmptyOpen" class="btn primary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>Open Excel File</button></div>' +
       '<span class="workbook-file-types">Supports .xlsx and .xlsm workbooks</span></div>' +
       '<div class="workbook-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your workbook stays on this device.</div></section>';
     $('btnEmptyOpen').onclick = () => $('btnOpen').click();
-    if (mismatch) $('btnReturnFormat').onclick = () => { formatSelect.value = model.format; renderOne(); };
   }
   function setBtnLoading(btn, loading) {
     if (!btn) return;
@@ -139,8 +137,7 @@
       if (generation !== loadGeneration) return false;
       const format = workbookFormat(nextModel);
       if (model && !pendingWorkspace) pendingWorkspace = {
-        format: (model.format === upiFormat || format === upiFormat) && model.format !== format ? format : selectedFormat(),
-        workbookFormat: model.format, view: $('selCardView').value, student: $('selStudent').value
+        view: $('selCardView').value, student: $('selStudent').value
       };
       model = { ...nextModel, format };
       if (!signatories) {
@@ -281,10 +278,6 @@
     renderOne();
   }
   function applyWorkspaceSelection(saved) {
-    const legacyUpiSelection = model?.format === upiFormat && (saved.workbookFormat
-      ? saved.workbookFormat !== upiFormat : model.upiSemesterSheets || model.mode === saved.format);
-    const format = legacyUpiSelection ? upiFormat : saved.format;
-    if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && format === upiFormat)) formatSelect.value = format;
     updateNavigation();
     if (['whole', 'q1', 'q2', 'q3', 'q4', 't1', 't2', 't3'].includes(saved.view) &&
       (saved.view === 'whole' || saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't'))) $('selCardView').value = saved.view;
@@ -625,6 +618,8 @@
     updateNavigation();
     window.ECardDropdowns.sync();
     if (savedWorkspace) {
+      const format = savedWorkspace.format;
+      if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && format === upiFormat)) formatSelect.value = format;
       applyWorkspaceSelection(savedWorkspace);
       if (savedWorkspace.zoom === null || (typeof savedWorkspace.zoom === 'number' && savedWorkspace.zoom >= 0.25 && savedWorkspace.zoom <= 3)) userZoom = savedWorkspace.zoom;
       if (savedWorkspace.settings === true) showSignatories(true);

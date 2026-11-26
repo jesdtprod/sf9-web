@@ -191,7 +191,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('cards').innerHTML, /Open a matching workbook/);
   assert.match(get('cards').innerHTML, /LOADED WORKBOOK/);
   assert.match(get('cards').innerHTML, /SELECTED FORMAT/);
-  get('btnReturnFormat').onclick();
+  assert.doesNotMatch(get('cards').innerHTML, /Return to Loaded Cards/);
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY.xlsx', arrayBuffer: async () => bytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g11');
   assert.equal(get('btnPrint').disabled, false);
   assert.match(get('cards').innerHTML, /card-spread/);
@@ -210,6 +211,14 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('cards').innerHTML, /assets\/nds.png/);
   assert.doesNotMatch(get('cards').innerHTML, /Notre Dame of Parang/);
   assert.doesNotMatch(get('cards').innerHTML, /EDITED NDP/);
+  const quartersBytes = X.write({ ...quarters, SheetNames: Object.keys(quarters.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY QUARTERS.xlsx', arrayBuffer: async () => quartersBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'quarters');
+  assert.equal(get('selCardView').value, 'whole');
+  assert.equal(get('btnPrint').disabled, false);
+  assert.match(get('cards').innerHTML, /ACADEMIC TRACK/);
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY NDS.xlsx', arrayBuffer: async () => bytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'terms-g11');
   get('adviserName').value = '';
   get('adviserName').oninput();
   assert.doesNotMatch(get('cards').innerHTML, /TEST ONLY ADVISER/);
@@ -249,13 +258,13 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const reportsWithoutBranding = () => get('cards').innerHTML.replace(/<div class="front-school"[^>]*>.*?<\/div>(?=<h1 class="front-card-title">)/gs, '');
   const renderSchoolReports = async (choose, fileName) => {
     const reports = [];
+    get('btnChangeSchool').onclick();
+    get(choose).onclick();
     for (const [format, workbook, views] of [
       ['terms', terms, ['whole', 't1', 't2', 't3']],
       ['terms-g11', wb, ['whole', 't1', 't2', 't3']],
       ['quarters', quarters, ['whole', 'q1', 'q2', 'q3', 'q4']]
     ]) {
-      get('btnChangeSchool').onclick();
-      get(choose).onclick();
       const data = X.write({ ...workbook, SheetNames: Object.keys(workbook.Sheets) }, { type: 'buffer', bookType: 'xlsx' });
       await get('fileFallback').onchange({ target: { files: [{ name: fileName, arrayBuffer: async () => data }], value: '' } });
       assert.equal(get('selFormat').value, format);
@@ -325,7 +334,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('selFormat').value = 'terms-g11';
   get('selFormat').change();
   assert.match(get('cards').innerHTML, /3 Semester - G12 \(Upi only\)/);
-  get('btnReturnFormat').onclick();
+  assert.doesNotMatch(get('cards').innerHTML, /Return to Loaded Cards/);
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
   assert.equal(get('btnPrint').disabled, false);
 
