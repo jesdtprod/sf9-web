@@ -5,6 +5,14 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = E.fmt;
   const isTerms = card => card.mode !== 'quarters';
+  const isGrade12 = student => /\b12\b/.test(student.grade);
+  const isUpiGrade12 = card => schoolId === 'ndupi' && isTerms(card) && (card.upiCardBack || isGrade12(card.student));
+  const upiFormat = 'terms-g12';
+  const upiFormatName = '3 Semester - G12 (Upi only)';
+  const formatSelect = $('selFormat');
+  const standardFormatOptions = formatSelect.innerHTML;
+  const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
+    (book.card?.upiCardBack || (book.students.length > 0 && book.students.every(isGrade12))) ? upiFormat : book.mode;
   const fmtFinal = n => n == null ? '' : String(Math.round(n));
   const sourceGrade = n => n == null ? '' : String(Math.round(n));
   const averageGrade = n => n == null ? '' : (schoolId === 'nds' ? Number(n).toFixed(2) : String(Math.round(n)));
@@ -16,7 +24,7 @@
     if (!schoolId || $('schoolWorkspace').hidden) return;
     try {
       localStorage.setItem('ecard:last-workspace', JSON.stringify({
-        school: schoolId, format: $('selFormat').value, view: $('selCardView').value,
+        school: schoolId, format: selectedFormat(), workbookFormat: model?.format, view: $('selCardView').value,
         student: $('selStudent').value, settings: !$('signatureSettings').hidden,
         zoom: userZoom
       }));
@@ -88,7 +96,7 @@
   function showSkeleton() {
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
-  const formatName = mode => mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
+  const formatName = mode => mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
   const loadedCount = () => model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
   function showWorkbookPrompt(mismatch = false) {
     $('cards').innerHTML = '<section class="workbook-welcome no-print" aria-labelledby="workbookWelcomeTitle">' +
@@ -96,13 +104,13 @@
       '<div class="workbook-welcome-body"><div class="workbook-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>' +
       '<h2 id="workbookWelcomeTitle">' + (mismatch ? 'Open a matching workbook' : 'Ready to prepare your report cards?') + '</h2><p>' +
       (mismatch ? 'This workbook uses a different report card format.<br class="workbook-break"> Open a matching file or return to your loaded cards.' : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.') + '</p>' +
-      (mismatch ? '<div class="workbook-formats"><div><span>LOADED WORKBOOK</span><strong>' + esc(formatName(model.mode)) + '</strong></div><div><span>SELECTED FORMAT</span><strong>' + esc(formatName(selectedFormat())) + '</strong></div></div>' : '') +
+      (mismatch ? '<div class="workbook-formats"><div><span>LOADED WORKBOOK</span><strong>' + esc(formatName(model.format)) + '</strong></div><div><span>SELECTED FORMAT</span><strong>' + esc(formatName(selectedFormat())) + '</strong></div></div>' : '') +
       '<div class="workbook-actions"><button id="btnEmptyOpen" class="btn primary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>Open Excel File</button>' +
       (mismatch ? '<button id="btnReturnFormat" class="btn">Return to Loaded Cards</button>' : '') + '</div>' +
       '<span class="workbook-file-types">Supports .xlsx and .xlsm workbooks</span></div>' +
       '<div class="workbook-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your workbook stays on this device.</div></section>';
     $('btnEmptyOpen').onclick = () => $('btnOpen').click();
-    if (mismatch) $('btnReturnFormat').onclick = () => { $('selFormat').value = model.mode; renderOne(); };
+    if (mismatch) $('btnReturnFormat').onclick = () => { formatSelect.value = model.format; renderOne(); };
   }
   function setBtnLoading(btn, loading) {
     if (!btn) return;
@@ -130,15 +138,17 @@
       const wb = XLSX.read(buf, { type: 'array', cellDates: true });
       const nextModel = E.parse(XLSX, wb, cfg);
       if (generation !== loadGeneration) return false;
+      const format = workbookFormat(nextModel);
       if (model && !pendingWorkspace) pendingWorkspace = {
-        format: $('selFormat').value, view: $('selCardView').value, student: $('selStudent').value
+        format: (model.format === upiFormat || format === upiFormat) && model.format !== format ? format : selectedFormat(),
+        workbookFormat: model.format, view: $('selCardView').value, student: $('selStudent').value
       };
-      model = nextModel;
+      model = { ...nextModel, format };
       if (!signatories) {
         signatories = { principal: model.principal || '', adviser: model.adviser || '' };
         fillSignatories();
       }
-      $('selFormat').value = model.mode;
+      formatSelect.value = model.format;
       fillStudents();
       updateNavigation();
       status('Loaded "' + label + '" - ' + loadedCount() + '.');
@@ -272,7 +282,8 @@
     renderOne();
   }
   function applyWorkspaceSelection(saved) {
-    if (['quarters', 'terms', 'terms-g11'].includes(saved.format)) $('selFormat').value = saved.format;
+    const format = !saved.workbookFormat && model?.format === upiFormat && model.mode === saved.format ? upiFormat : saved.format;
+    if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && format === upiFormat)) formatSelect.value = format;
     updateNavigation();
     if (['whole', 'q1', 'q2', 'q3', 'q4', 't1', 't2', 't3'].includes(saved.view) &&
       (saved.view === 'whole' || saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't'))) $('selCardView').value = saved.view;
@@ -287,8 +298,8 @@
   $('btnNext').onclick = () => step(1);
   document.addEventListener('keydown', e => { if (e.target.closest('input, textarea, select, [role=combobox], [role=listbox], .dropdown-panel')) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
 
-  const selectedFormat = () => $('selFormat').value;
-  $('selFormat').addEventListener('change', renderOne);
+  const selectedFormat = () => formatSelect.value;
+  formatSelect.addEventListener('change', renderOne);
 
   function updateNavigation() {
     const format = selectedFormat();
@@ -301,7 +312,7 @@
       view.dataset.mode = viewMode;
     }
     $('cardViewField').hidden = false;
-    const incompatible = !!model && selectedFormat() !== model.mode;
+    const incompatible = !!model && format !== model.format;
     $('btnPrint').disabled = !model || incompatible;
     $('btnPrintAll').disabled = !model || incompatible;
     const index = $('selStudent').selectedIndex;
@@ -315,7 +326,7 @@
     window.ECardDropdowns.sync();
     if (!pendingWorkspace) saveWorkspace();
     if (!model || !visible.length) return;
-    if (selectedFormat() !== model.mode) {
+    if (selectedFormat() !== model.format) {
       showWorkbookPrompt(true);
       return;
     }
@@ -323,9 +334,9 @@
     $('cards').innerHTML = cardHtml(E.buildCard(model, st, cfg));
     $('cards').scrollTop = 0;
   }
-  $('btnPrint').onclick = () => { if (!model || selectedFormat() !== model.mode) return; renderOne(); window.print(); };
+  $('btnPrint').onclick = () => { if (!model || selectedFormat() !== model.format) return; renderOne(); window.print(); };
   $('btnPrintAll').onclick = () => {
-    if (!model || !visible.length || selectedFormat() !== model.mode) return;
+    if (!model || !visible.length || selectedFormat() !== model.format) return;
     const selected = visible[+$('selStudent').value || 0];
     const section = secLabel(selected);
     $('cards').innerHTML = visible.filter(student => secLabel(student) === section).map(student => cardHtml(E.buildCard(model, student, cfg))).join('');
@@ -351,7 +362,8 @@
   }
 
   function frontPage(c) {
-    const s = c.student, sc = Object.assign({}, cfg.school, { adviser: c.adviser || '', principal: c.principal || '' }, isTerms(c) ? { subtitle: c.mode === 'terms-g11' ? 'Senior High School' : 'Junior High School', title: "LEARNER'S PROGRESS REPORT CARD", adviser: c.adviser || '', principal: c.principal || '' } : {});
+    const s = c.student, seniorHigh = c.mode !== 'terms' || isUpiGrade12(c);
+    const sc = Object.assign({}, cfg.school, { adviser: c.adviser || '', principal: c.principal || '' }, isTerms(c) ? { subtitle: seniorHigh ? 'Senior High School' : 'Junior High School', title: "LEARNER'S PROGRESS REPORT CARD", adviser: c.adviser || '', principal: c.principal || '' } : {});
     const blank = '<span class="write-line"></span>';
     return '<section class="page front' + (isTerms(c) ? ' term-front' : '') + '">' +
       '<div class="col front-records">' +
@@ -367,7 +379,7 @@
         '<div class="cancellation-approval"><span>Approved by:</span><div>' + blank + '<b>School Principal</b></div></div>' +
       '</div>' +
       '<div class="col front-cover">' +
-        '<div class="front-school" data-school="' + esc(schoolId) + '"><div class="school-emblem"><span>' + (c.mode === 'terms' ? 'SF 9-JHS' : 'SF 9-SHS') + '</span><img src="assets/deped.png" alt="School seal"></div><div class="school-name"><h2>' + esc(sc.name) + '</h2>' +
+        '<div class="front-school" data-school="' + esc(schoolId) + '"><div class="school-emblem"><span>' + (seniorHigh ? 'SF 9-SHS' : 'SF 9-JHS') + '</span><img src="assets/deped.png" alt="School seal"></div><div class="school-name"><h2>' + esc(sc.name) + '</h2>' +
         (sc.address ? '<div class="report-school-address">' + esc(sc.address) + '</div>' : '') +
         '<div class="school-recognition">' + esc(sc.recognition) + '</div><h3>' + esc(sc.subtitle.toUpperCase()) + '</h3></div><img class="school-seal" src="' + esc(sc.logo) + '" alt="' + esc(sc.name) + ' seal"></div>' +
         '<h1 class="front-card-title">' + esc(sc.title) + (isTerms(c) && s.schoolYear ? '<span class="term-school-year">School Year ' + esc(s.schoolYear) + '</span>' : '') + '</h1>' +
@@ -458,7 +470,7 @@
   }
 
   function backPage(c) {
-    if (schoolId === 'ndupi' && isTerms(c) && (c.upiCardBack || /\b12\b/.test(c.student.grade))) return upiTermBackPage(c);
+    if (isUpiGrade12(c)) return upiTermBackPage(c);
     if (isTerms(c)) return termBackPage(c);
     const mk = cfg.markings.map(m => '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>').join('');
     const sc = cfg.scale.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('');
@@ -588,6 +600,9 @@
     $('signatureSettings').hidden = true;
     $('btnSignatories').setAttribute('aria-expanded', 'false');
     Object.assign(cfg.school, cfg.templates[id]);
+    const previousFormat = selectedFormat();
+    formatSelect.innerHTML = standardFormatOptions + (id === 'ndupi' ? '<option value="' + upiFormat + '">' + upiFormatName + '</option>' : '');
+    formatSelect.value = previousFormat === upiFormat && id !== 'ndupi' ? 'terms-g11' : previousFormat;
     model = null; handle = null; visible = [];
     $('selStudent').innerHTML = '';
     $('btnReload').hidden = true;
@@ -601,6 +616,7 @@
     $('schoolLanding').hidden = true;
     $('schoolWorkspace').hidden = false;
     updateNavigation();
+    window.ECardDropdowns.sync();
     if (savedWorkspace) {
       applyWorkspaceSelection(savedWorkspace);
       if (savedWorkspace.zoom === null || (typeof savedWorkspace.zoom === 'number' && savedWorkspace.zoom >= 0.25 && savedWorkspace.zoom <= 3)) userZoom = savedWorkspace.zoom;

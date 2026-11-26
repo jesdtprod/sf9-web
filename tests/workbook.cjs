@@ -138,6 +138,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const localStorage = { getItem: key => names.get(key) || null, setItem: (key, value) => names.set(key, value) };
   const sandbox = { window: browser, localStorage, document: { documentElement: { classList: { remove() {} } }, getElementById: get, addEventListener() {}, createElement() { return {}; } },
     indexedDB, XLSX: X, requestAnimationFrame() {}, setTimeout(fn) { fn(); }, ResizeObserver: class { observe() {} } };
+  const indexHtml = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  get('selFormat').innerHTML = indexHtml.match(/<select id="selFormat"[^>]*>([\s\S]*?)<\/select>/)[1];
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/app.js'), 'utf8'), sandbox);
   get('chooseNdp').onclick();
   assert.equal(get('schoolWorkspace').hidden, false);
@@ -300,6 +302,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('chooseNdupi').onclick();
   const singleCardBytes = X.write(singleCard, { type: 'buffer', bookType: 'xlsx' });
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'terms-g12');
+  assert.match(get('selFormat').innerHTML, /<option value="terms-g12">3 Semester - G12 \(Upi only\)<\/option>/);
   assert.match(get('status').textContent, /blank card template/);
   assert.match(get('selStudent').innerHTML, /Blank card/);
   get('selCardView').value = 'whole';
@@ -311,6 +315,17 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('selCardView').onchange();
   get('btnPrint').onclick();
   assert.match(get('cards').innerHTML, /term-2-values-only.*upi-term-1.*Subject One<\/td><td class="c upi-term-value"><\/td>.*upi-term-2.*Subject Two.*>90<.*upi-term-3.*Subject Three<\/td><td class="c upi-term-value"><\/td>/);
+  get('selFormat').value = 'terms-g11';
+  get('selFormat').change();
+  assert.match(get('cards').innerHTML, /3 Semester - G12 \(Upi only\)/);
+  get('btnReturnFormat').onclick();
+  assert.equal(get('selFormat').value, 'terms-g12');
+  assert.equal(get('btnPrint').disabled, false);
+
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G11.xlsx', arrayBuffer: async () => bytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'terms-g11');
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'terms-g12');
 
   const grade12 = structuredClone(wb);
   grade12.Sheets.Students.H4.v = 'GRADE 12';
@@ -320,6 +335,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     get(choose).onclick();
     await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G12 TERMS.xlsx', arrayBuffer: async () => grade12Bytes }], value: '' } });
     assert.equal(get('cards').innerHTML.includes('upi-term-back'), choose === 'chooseNdupi');
+    assert.equal(get('selFormat').value, choose === 'chooseNdupi' ? 'terms-g12' : 'terms-g11');
+    assert.equal(get('selFormat').innerHTML.includes('Upi only'), choose === 'chooseNdupi');
   }
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
