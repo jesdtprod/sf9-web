@@ -313,7 +313,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const singleCardBytes = X.write(singleCard, { type: 'buffer', bookType: 'xlsx' });
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
-  assert.match(get('selFormat').innerHTML, /<option value="terms-g12">3 Semester - G12 \(Upi only\)<\/option>/);
+  assert.match(get('selFormat').innerHTML, /<option value="terms-g12">3 Semester - G12 \(Upi Only\)<\/option>/);
   assert.match(get('status').textContent, /blank card template/);
   assert.match(get('selStudent').innerHTML, /Blank card/);
   get('selCardView').value = 'whole';
@@ -333,7 +333,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('cards').innerHTML, /term-2-values-only.*upi-term-1.*Subject One<\/td><td class="c upi-term-value"><\/td>.*upi-term-2.*Subject Two.*>90<.*upi-term-3.*Subject Three<\/td><td class="c upi-term-value"><\/td>/);
   get('selFormat').value = 'terms-g11';
   get('selFormat').change();
-  assert.match(get('cards').innerHTML, /3 Semester - G12 \(Upi only\)/);
+  assert.match(get('cards').innerHTML, /3 Semester - G12 \(Upi Only\)/);
   assert.doesNotMatch(get('cards').innerHTML, /Return to Loaded Cards/);
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
@@ -357,7 +357,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G12 TERMS.xlsx', arrayBuffer: async () => grade12Bytes }], value: '' } });
     assert.equal(get('cards').innerHTML.includes('upi-term-back'), choose === 'chooseNdupi');
     assert.equal(get('selFormat').value, choose === 'chooseNdupi' ? 'terms-g12' : 'terms-g11');
-    assert.equal(get('selFormat').innerHTML.includes('Upi only'), choose === 'chooseNdupi');
+    assert.equal(get('selFormat').innerHTML.includes('Upi Only'), choose === 'chooseNdupi');
   }
 
   const upiSemesters = base();

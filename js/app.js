@@ -7,7 +7,7 @@
   const isTerms = card => card.mode !== 'quarters';
   const isGrade12 = student => /\b12\b/.test(student.grade);
   const upiFormat = 'terms-g12';
-  const upiFormatName = '3 Semester - G12 (Upi only)';
+  const upiFormatName = '3 Semester - G12 (Upi Only)';
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
