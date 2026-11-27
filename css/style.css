@@ -342,10 +342,10 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-page .sf10-grades thead th:nth-last-child(2) { padding-inline:0; white-space:nowrap; }
 .sf10-page tbody th, .sf10-page tfoot th { text-align:left; font-weight:400; }
 .sf10-page .sf10-grades .sf10-component th { padding-left:8pt; font-style:italic; }
-.sf10-page .sf10-ruled { padding-right:3pt; padding-left:2pt; text-align:center; }
+.sf10-page .sf10-ruled { padding-right:3pt; padding-left:2pt; text-align:center; vertical-align:bottom; }
 .sf10-page .sf10-ruled:last-child { padding-right:0; }
-.sf10-ruled span { display:block; min-height:13pt; border-bottom:.55pt solid; }
-.sf10-general-average { text-align:center; }
+.sf10-ruled span { display:grid; align-items:end; min-height:13pt; border-bottom:.55pt solid; }
+.sf10-page .sf10-general-average { padding-bottom:.55pt; text-align:center; vertical-align:bottom; }
 .sf10-attendance { margin-top:13pt; }
 .sf10-attendance thead td, .sf10-attendance tbody th { width:16%; }
 .sf10-attendance thead th:last-child { width:20.7%; }
