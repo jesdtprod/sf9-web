@@ -309,7 +309,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-personal .sf10-fields:last-child > :first-child span { margin-left:15pt; }
 .sf10-birth-date > :last-child { flex:.65; }
 .sf10-back > .sf10-field { max-width:43%; margin:6pt 0 10pt 2pt; }
-.sf10-record { border-top:1.5pt solid; padding-top:2pt; }
+.sf10-record { --sf10-attendance-row-height:13.75pt; border-top:1.5pt solid; padding-top:2pt; }
 .sf10-record:last-child, .sf10-back .sf10-record + .sf10-record { border-bottom:1.5pt solid; padding-bottom:10pt; }
 .sf10-record + .sf10-record { margin-top:10pt; }
 .sf10-record-head { margin-bottom:11.5pt; }
@@ -341,11 +341,12 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-attendance thead td, .sf10-attendance tbody th { width:16%; }
 .sf10-attendance thead th:last-child { width:20.7%; }
 .sf10-attendance thead { border-block:.55pt solid; }
-.sf10-page .sf10-attendance th, .sf10-page .sf10-attendance td { height:13.75pt; padding:0 1pt; }
+.sf10-page .sf10-attendance th, .sf10-page .sf10-attendance td { height:var(--sf10-attendance-row-height); padding:0 1pt; }
 .sf10-page .sf10-attendance tbody td { border-bottom:.55pt solid; }
 .sf10-page .sf10-attendance tbody th { font-size:8.5pt; white-space:nowrap; }
-.sf10-record > .sf10-field { max-width:58%; padding-left:2pt; }
+.sf10-record > .sf10-field { align-items:center; min-height:var(--sf10-attendance-row-height); max-width:58%; padding-left:2pt; }
 .sf10-record > .sf10-field b { flex-basis:54%; }
+.sf10-record > .sf10-field span { align-self:stretch; display:grid; align-items:center; }
 .sf10-transfer { margin-top:12pt; }
 .sf10-transfer-details, .sf10-transfer-remarks { margin-left:16.2%; }
 .sf10-transfer-details .sf10-field, .sf10-transfer-remarks .sf10-field { min-height:13.75pt; }
