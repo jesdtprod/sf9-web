@@ -277,17 +277,17 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
   display:block;
   width:8.5in;
   height:14in;
-  padding:.65in 1.125in .25in .52in;
+  padding:.4in .71in .25in;
   color:#000;
   font:9pt/1.15 "Book Antiqua", "Palatino Linotype", Palatino, serif;
 }
 .sf10-page::after { content:none; }
-.sf10-heading { position:relative; min-height:.9in; padding-right:.3in; text-align:center; }
+.sf10-heading { position:relative; min-height:.9in; text-align:center; }
 .sf10-heading img { width:.72in; height:.72in; object-fit:contain; }
 .sf10-deped-seal, .sf10-school-seal { position:absolute; }
-.sf10-deped-seal { top:-8pt; left:.64in; font:8pt Arial, sans-serif; }
+.sf10-deped-seal { top:-8pt; left:.78in; font:8pt Arial, sans-serif; }
 .sf10-deped-seal img { display:block; margin-top:2pt; }
-.sf10-school-seal { top:0; right:.87in; }
+.sf10-school-seal { top:0; right:.78in; }
 .sf10-heading strong { font-size:12.5pt; }
 .sf10-heading h2 { margin:2pt 0; font-size:10pt; text-transform:uppercase; }
 .sf10-heading h2, .sf10-heading h2 + div { text-decoration:underline; }
@@ -314,8 +314,8 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-record + .sf10-record { margin-top:10pt; }
 .sf10-record-head { margin-bottom:11.5pt; }
 .sf10-classification, .sf10-school { display:grid; align-items:baseline; column-gap:5pt; min-height:13.75pt; }
-.sf10-classification { grid-template-columns:max-content 1fr 19.3%; }
-.sf10-school { grid-template-columns:26.4% 36.7% 1fr 19.3%; }
+.sf10-classification { grid-template-columns:max-content 1fr 20.7%; }
+.sf10-school { grid-template-columns:26.7% 35.6% 1fr 20.7%; }
 .sf10-record-head b { padding-left:2pt; font-size:9pt; text-transform:uppercase; }
 .sf10-record-head strong, .sf10-school-year { border-bottom:.55pt solid; text-align:center; }
 .sf10-school > strong { border-bottom:1.5pt solid; }
@@ -323,9 +323,9 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-school-year { min-height:10pt; }
 .sf10-page table { table-layout:fixed; }
 .sf10-page table th, .sf10-page table td { height:13.75pt; padding:0 2pt; border:0; background:none; overflow-wrap:anywhere; }
-.sf10-grades col:first-child { width:26.8%; }
-.sf10-grades col:nth-child(2), .sf10-grades col:nth-child(3) { width:10.7%; }
-.sf10-grades.sf10-three-periods col:nth-child(3) { width:21.4%; }
+.sf10-grades col:first-child { width:27.3%; }
+.sf10-grades col:nth-child(2), .sf10-grades col:nth-child(3) { width:10.4%; }
+.sf10-grades.sf10-three-periods col:nth-child(3) { width:20.8%; }
 .sf10-grades thead { border-block:1.5pt solid; }
 .sf10-page .sf10-grades thead th { height:27pt; font-weight:700; }
 .sf10-page .sf10-grades thead th:first-child { padding-right:23pt; text-transform:uppercase; }
@@ -339,7 +339,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-general-average { text-align:center; }
 .sf10-attendance { margin-top:13pt; }
 .sf10-attendance thead td, .sf10-attendance tbody th { width:16%; }
-.sf10-attendance thead th:last-child { width:19.3%; }
+.sf10-attendance thead th:last-child { width:20.7%; }
 .sf10-attendance thead { border-block:.55pt solid; }
 .sf10-page .sf10-attendance th, .sf10-page .sf10-attendance td { height:13.75pt; padding:0 1pt; }
 .sf10-page .sf10-attendance tbody td { border-bottom:.55pt solid; }
