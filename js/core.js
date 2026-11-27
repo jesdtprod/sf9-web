@@ -204,8 +204,65 @@
     return { mode: card.mode, students: [student], adviser: card.adviser, principal: card.principal, card };
   }
 
+  function readSf10(wb) {
+    const front = wb.Sheets.Front, back = wb.Sheets.Back;
+    if (!front || !back || !/\bSF\s*-?\s*10\b/i.test(norm(front.B6?.v)) ||
+      ![[front, 17, 7], [front, 43, 8], [back, 4, 9], [back, 32, 10]].every(
+        ([sheet, row, grade]) => new RegExp('^Grade\\s+' + grade + '$', 'i').test(norm(sheet['M' + row]?.v)))) return null;
+
+    const saved = (sheet, address) => {
+      const cell = sheet[address];
+      if (cell?.v == null || cell.t === 'e') return '';
+      return norm(cell.w ?? cell.v).replace(/^[:\s-]+$/, '');
+    };
+    const field = (sheet, address, label) => saved(sheet, address).replace(label, '').trim();
+    const frontValue = address => saved(front, address);
+    const student = { name: frontValue('C9') || saved(back, 'D2'), lrn: frontValue('O12') };
+    const personal = {
+      birthYear: field(front, 'L9', /^year\s*:\s*/i),
+      birthMonth: frontValue('O9') || field(front, 'N9', /^month\s*:\s*/i),
+      birthDay: frontValue('S9') || field(front, 'R9', /^day\s*:\s*/i),
+      birthplace: frontValue('D10'), sex: frontValue('O10'),
+      guardian: frontValue('D11'), occupation: frontValue('O11'),
+      address: frontValue('D12'), elementary: frontValue('E13'),
+      schoolId: frontValue('O13'), schoolAddress: frontValue('D14'),
+      elementaryYears: frontValue('H15'), elementaryAverage: frontValue('P15')
+    };
+    const records = [
+      [front, 17, 22, 36, 37], [front, 43, 47, 63, 65],
+      [back, 4, 9, 25, 27], [back, 32, 36, 53, 55]
+    ].map(([sheet, header, first, last, attendance]) => {
+      const read = address => saved(sheet, address);
+      const rowValues = (row, cols) => Array.from(cols, col => read(col + row));
+      const subjects = [];
+      for (let row = first; row < last; row++) {
+        const name = read('B' + row);
+        if (name) subjects.push({ name, grades: rowValues(row, 'FHJLNP') });
+      }
+      const schoolYear = rowValues(header + 1, 'PQR').filter(Boolean).join(' - ');
+      return {
+        grade: read('M' + header).replace(/\s+/g, ' '), classification: read('E' + header),
+        school: read('F' + (header + 1)), schoolYear,
+        subjects, averages: rowValues(last, 'FHJL'), generalAverage: read('R' + last),
+        days: rowValues(attendance + 1, 'DFHJLNP'), present: rowValues(attendance + 2, 'DFHJLNP'),
+        years: read('F' + (attendance + 3))
+      };
+    });
+    const transfer = {
+      destination: [62, 63, 64].map(row => Array.from('JKLMNOP', col => saved(back, col + row)).filter(Boolean).join(' ')),
+      date: saved(back, 'J65'), remarks: saved(back, 'F66'), registrar: saved(back, 'L69')
+    };
+    const principal = saved(back, 'Y65');
+    const card = { mode: 'sf10', student, personal, records, transfer, principal };
+    return { mode: card.mode, students: [student], principal, card };
+  }
+
   function parse(XLSX, wb, cfg) {
     const S = cfg.sheets;
+    if (cfg.schoolId === 'ndupi') {
+      const sf10 = readSf10(wb);
+      if (sf10) return sf10;
+    }
     if (cfg.schoolId === 'ndupi' && !wb.Sheets[S.students]) {
       const upi = readUpiCard(wb, cfg);
       if (upi) return upi;

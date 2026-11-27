@@ -272,6 +272,55 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .page { position:relative; width:11in; height:8.5in; margin:0 auto 16px; background:#fff; padding:.3in; font-family:"Book Antiqua", "Palatino Linotype", Palatino, serif; box-shadow:0 1px 6px rgba(0,0,0,.25);
   display:grid; grid-template-columns:1fr 1fr; column-gap:.35in; overflow:hidden; font-size:9.5pt; line-height:1.2; page-break-after:always; }
 .page::after { content:""; position:absolute; left:50%; top:.3in; bottom:.3in; border-left:.5pt dashed #b8b8b8; pointer-events:none; }
+.page.sf10-page {
+  page:sf10;
+  display:block;
+  width:8.5in;
+  height:14in;
+  padding:.5in .25in .25in;
+  color:#000;
+  font:10pt/1.15 Arial, sans-serif;
+}
+.page.sf10-front { padding-left:.4in; }
+.sf10-page::after { content:none; }
+.sf10-heading { position:relative; min-height:.84in; text-align:center; }
+.sf10-heading img { position:absolute; inset:0 auto auto .65in; width:.72in; height:.72in; object-fit:contain; }
+.sf10-heading strong { font-size:14pt; }
+.sf10-heading h2 { margin:5pt 0 0; font-size:13pt; text-transform:uppercase; }
+.sf10-personal { margin-bottom:10pt; }
+.sf10-fields { display:flex; gap:8pt; }
+.sf10-field { display:flex; align-items:baseline; gap:4pt; flex:1; min-width:0; min-height:14pt; }
+.sf10-field b { flex-shrink:0; }
+.sf10-field span { flex:1; min-width:0; min-height:11pt; padding:0 2pt; border-bottom:.5pt solid; overflow-wrap:anywhere; }
+.sf10-fields > .sf10-field:first-child { flex:2.7; }
+.sf10-personal .sf10-fields:first-child > .sf10-field:nth-child(2) { flex:0 0 auto; }
+.sf10-personal .sf10-fields:first-child > .sf10-field:nth-child(2) span { display:none; }
+.sf10-back > .sf10-field { max-width:72%; margin-bottom:7pt; }
+.sf10-record + .sf10-record { margin-top:9pt; }
+.sf10-page table { table-layout:fixed; }
+.sf10-page th, .sf10-page td {
+  height:12pt;
+  padding:0 3pt;
+  border:.5pt solid #000;
+  background:#fff;
+  overflow-wrap:anywhere;
+}
+.sf10-page tbody th, .sf10-page tfoot th { text-align:left; font-weight:400; }
+.sf10-grades { margin-top:3pt; }
+.sf10-grades thead th { height:22pt; }
+.sf10-grades col:first-child { width:29%; }
+.sf10-grades col:nth-child(2) { width:9%; }
+.sf10-grades col:nth-child(3) { width:13%; }
+.sf10-grades tfoot td:last-child { text-align:center; }
+.sf10-attendance { margin-top:4pt; }
+.sf10-attendance thead td, .sf10-attendance tbody th { width:25%; }
+.sf10-attendance thead td { border:none; }
+.sf10-attendance th, .sf10-attendance td { height:12pt; font-size:9pt; }
+.sf10-record > .sf10-field { max-width:60%; margin-top:2pt; }
+.sf10-transfer { margin:14pt 0 0 1in; max-width:5.6in; }
+.sf10-transfer > .sf10-field { min-height:15pt; }
+.sf10-signatures { display:flex; gap:32pt; margin-top:14pt; }
+.sf10-signatures .sf10-field { flex-direction:column-reverse; align-items:stretch; text-align:center; gap:2pt; }
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }
 
@@ -590,6 +639,7 @@ tr.grp td { background:var(--soft); font-weight:700; }
 
 /* ---------- print ---------- */
 @page { size: 11in 8.5in; margin: 0; }
+@page sf10 { size: 8.5in 14in; margin: 0; }
 @media print {
   html, body { background:#fff; }
   .no-print { display:none !important; }

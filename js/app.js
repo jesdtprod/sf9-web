@@ -4,10 +4,13 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = E.fmt;
-  const isTerms = card => card.mode !== 'quarters';
+  const isTerms = card => card.mode === 'terms' || card.mode === 'terms-g11';
   const isGrade12 = student => /\b12\b/.test(student.grade);
   const upiFormat = 'terms-g12';
   const upiFormatName = '3 Semester - G12 (Upi Only)';
+  const sf10Format = 'sf10';
+  const sf10FormatName = 'SF-10 (JHS)';
+  const upiFormats = [upiFormat, sf10Format];
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
@@ -29,7 +32,7 @@
       }));
     } catch (e) { /* The workspace still works when storage is unavailable. */ }
   }
-  let signatories = null;
+  let signatories = null, customSignatories = false;
   const attendanceMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const defaultQuarterRanges = () => [[5, 7], [8, 9], [10, 0], [1, 2]];
   let quarterRanges = defaultQuarterRanges();
@@ -95,8 +98,9 @@
   function showSkeleton() {
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
-  const formatName = mode => mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
-  const loadedCount = () => model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
+  const formatName = mode => mode === sf10Format ? sf10FormatName : mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
+  const loadedCount = () => model.mode === sf10Format ? '1 learner record' :
+    model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
   function missingUpiAverageSheet() {
     return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
   }
@@ -150,7 +154,7 @@
         view: $('selCardView').value, student: $('selStudent').value
       };
       model = { ...nextModel, format };
-      if (!signatories) {
+      if (!customSignatories) {
         signatories = { principal: model.principal || '', adviser: model.adviser || '' };
         fillSignatories();
       }
@@ -286,7 +290,8 @@
   const secLabel = s => [s.grade, s.section].filter(Boolean).join(' \u2013 ') || '(no section)';
   function fillStudents() {
     visible = model.students;
-    $('selStudent').innerHTML = visible.map((student, i) => '<option value="' + i + '">' + esc(student.name || 'Blank card') + '</option>').join('');
+    const unnamed = model.mode === sf10Format ? 'Unnamed learner' : 'Blank card';
+    $('selStudent').innerHTML = visible.map((student, i) => '<option value="' + i + '">' + esc(student.name || unnamed) + '</option>').join('');
     if (pendingWorkspace) {
       applyWorkspaceSelection(pendingWorkspace);
       pendingWorkspace = null;
@@ -296,7 +301,7 @@
   function applyWorkspaceSelection(saved) {
     updateNavigation();
     if (['whole', 'q1', 'q2', 'q3', 'q4', 't1', 't2', 't3'].includes(saved.view) &&
-      (saved.view === 'whole' || saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't'))) $('selCardView').value = saved.view;
+      (saved.view === 'whole' || (selectedFormat() !== sf10Format && saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't')))) $('selCardView').value = saved.view;
     const index = Number(saved.student);
     if (Number.isInteger(index) && index >= 0 && index < visible.length) $('selStudent').value = String(index);
     window.ECardDropdowns.sync();
@@ -314,14 +319,16 @@
   function updateNavigation() {
     const format = selectedFormat();
     const view = $('selCardView');
-    const viewMode = format !== 'quarters' ? 'terms' : 'quarters';
+    const viewMode = format === sf10Format ? 'whole' : format !== 'quarters' ? 'terms' : 'quarters';
     if (view.dataset.mode !== viewMode) {
-      view.innerHTML = viewMode === 'terms'
-        ? '<option value="whole">Whole Card</option><option value="t1">Term 1</option><option value="t2">Term 2</option><option value="t3">Term 3</option>'
-        : '<option value="whole">Whole Card</option><option value="q1">1st Quarter</option><option value="q2">2nd Quarter</option><option value="q3">3rd Quarter</option><option value="q4">4th Quarter</option>';
+      const periodOptions = {
+        terms: '<option value="t1">Term 1</option><option value="t2">Term 2</option><option value="t3">Term 3</option>',
+        quarters: '<option value="q1">1st Quarter</option><option value="q2">2nd Quarter</option><option value="q3">3rd Quarter</option><option value="q4">4th Quarter</option>'
+      };
+      view.innerHTML = '<option value="whole">Whole Card</option>' + (periodOptions[viewMode] || '');
       view.dataset.mode = viewMode;
     }
-    $('cardViewField').hidden = false;
+    $('cardViewField').hidden = viewMode === 'whole';
     const incompatible = !!model && format !== model.format;
     $('btnPrint').disabled = !model || incompatible;
     $('btnPrintAll').disabled = !model || incompatible;
@@ -335,6 +342,7 @@
     updateNavigation();
     window.ECardDropdowns.sync();
     if (!pendingWorkspace) saveWorkspace();
+    fitPreview();
     if (!model || !visible.length) return;
     if (selectedFormat() !== model.format) {
       showWorkbookPrompt(true);
@@ -551,8 +559,53 @@
     };
   }
 
+  function sf10Pages(card) {
+    const p = card.personal;
+    const line = (label, value) => '<div class="sf10-field"><b>' + esc(label) + '</b><span>' + esc(value) + '</span></div>';
+    const fields = (...items) => '<div class="sf10-fields">' + items.map(([label, value]) => line(label, value)).join('') + '</div>';
+    const months = ['Jun / Jul', 'Aug / Sep', 'Oct / Nov', 'Dec / Jan', 'Feb / Mar', 'Apr / May', 'Total'];
+    const record = r => {
+      const labels = ['1', '2', '3', '4', 'Final Rating', 'Remarks'];
+      const grades = r.subjects.map(({ name, grades }) => '<tr><th scope="row">' + esc(name) + '</th>' + grades.map(grade => cell(grade)).join('') + '</tr>').join('');
+      const attendance = (label, values) => '<tr><th scope="row">' + label + '</th>' + values.map(value => cell(value)).join('') + '</tr>';
+      return '<section class="sf10-record" aria-label="' + esc(r.grade) + '">' +
+        fields(['Classified as', r.classification], ['', r.grade]) +
+        fields(['School', r.school], ['School Year', r.schoolYear]) +
+        '<table class="sf10-grades"><colgroup><col><col span="4"><col><col></colgroup><thead><tr><th scope="col">Subjects</th>' +
+          labels.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' + grades + '</tbody>' +
+          '<tfoot><tr><th scope="row">Average</th>' + r.averages.map(grade => cell(grade)).join('') +
+          '<td colspan="2"><b>General Average</b> ' + esc(r.generalAverage) + '</td></tr></tfoot></table>' +
+        '<table class="sf10-attendance"><thead><tr><td></td>' +
+          months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +
+          attendance('Total Days of School', r.days) + attendance('Total Days Present', r.present) + '</tbody></table>' +
+        line('Total no. of years in school to date', r.years) + '</section>';
+    };
+    const header = '<header class="sf10-heading"><img src="' + esc(cfg.school.logo) + '" alt="">' +
+      '<div><strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>' + esc(cfg.school.address) + '</div>' +
+      '<h2>Secondary Student&#39;s Permanent Record</h2><div>for Junior High School (SF10-JHS)</div></div></header>';
+    const personal = '<section class="sf10-personal" aria-label="Learner information">' +
+      fields(['Name', card.student.name], ['Date of Birth', ''], ['Year', p.birthYear], ['Month', p.birthMonth], ['Day', p.birthDay]) +
+      fields(['Place of Birth', p.birthplace], ['Sex', p.sex]) +
+      fields(['Parents/Guardian', p.guardian], ['Occupation', p.occupation]) +
+      fields(['Address', p.address], ['LRN', card.student.lrn]) +
+      fields(['Name of Elementary School', p.elementary], ['School ID', p.schoolId]) +
+      fields(['School Address', p.schoolAddress]) +
+      fields(['Number of Years to Finish Elementary', p.elementaryYears], ['Average', p.elementaryAverage]) +
+      '</section>';
+    const t = card.transfer;
+    const transfer = '<section class="sf10-transfer" aria-label="Record transfer">' +
+      t.destination.map((value, i) => line(i === 0 ? 'A copy of this record was sent to' : '', value)).join('') +
+      line('Date', t.date) + line('Remarks', t.remarks) + '<div class="sf10-signatures">' +
+      line('Registrar', t.registrar) + line('Principal', card.principal) + '</div></section>';
+    return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
+      header + personal + card.records.slice(0, 2).map(record).join('') +
+      '</section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back">' +
+      line('Name', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
+  }
+
   function cardHtml(card) {
     card = { ...card, ...signatories };
+    if (card.mode === sf10Format) return sf10Pages(card);
     const selectedView = $('selCardView').value;
     const quarter = { q1: 1, q2: 2, q3: 3, q4: 4 }[selectedView];
     const term = { t1: 1, t2: 2, t3: 3 }[selectedView];
@@ -579,6 +632,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('signatureSettings').hidden) showSignatories(false); });
   const editSignatories = () => {
     signatories = { principal: $('principalName').value.trim(), adviser: $('adviserName').value.trim() };
+    customSignatories = true;
     try { localStorage.setItem('ecard:signatories:' + schoolId, JSON.stringify(signatories)); }
     catch (e) { status('Names updated for this visit, but browser storage is unavailable.', true); }
     renderOne();
@@ -599,8 +653,10 @@
   function updateSchoolFormats() {
     const previousFormat = selectedFormat();
     const upiSelected = schoolId === 'ndupi';
-    formatSelect.innerHTML = standardFormatOptions + (upiSelected ? '<option value="' + upiFormat + '">' + upiFormatName + '</option>' : '');
-    formatSelect.value = previousFormat === upiFormat && !upiSelected ? 'terms-g11' : previousFormat;
+    formatSelect.innerHTML = standardFormatOptions + (upiSelected ? upiFormats.map(format =>
+      '<option value="' + format + '">' + formatName(format) + '</option>').join('') : '');
+    formatSelect.value = !upiSelected && upiFormats.includes(previousFormat)
+      ? (previousFormat === sf10Format ? 'quarters' : 'terms-g11') : previousFormat;
   }
 
   function chooseSchool(id, savedWorkspace = null) {
@@ -622,9 +678,13 @@
     } catch (e) { /* Use default attendance ranges if storage is unavailable. */ }
     fillAttendanceSettings();
     signatories = null;
+    customSignatories = false;
     try {
       const saved = JSON.parse(localStorage.getItem('ecard:signatories:' + id));
-      if (saved && typeof saved.principal === 'string' && typeof saved.adviser === 'string') signatories = saved;
+      if (saved && typeof saved.principal === 'string' && typeof saved.adviser === 'string') {
+        signatories = saved;
+        customSignatories = true;
+      }
     } catch (e) { /* Names remain editable when browser storage is unavailable. */ }
     fillSignatories();
     $('signatureSettings').hidden = true;
@@ -647,7 +707,7 @@
     window.ECardDropdowns.sync();
     if (savedWorkspace) {
       const format = savedWorkspace.format;
-      if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && format === upiFormat)) formatSelect.value = format;
+      if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && upiFormats.includes(format))) formatSelect.value = format;
       applyWorkspaceSelection(savedWorkspace);
       if (savedWorkspace.zoom === null || (typeof savedWorkspace.zoom === 'number' && savedWorkspace.zoom >= 0.25 && savedWorkspace.zoom <= 3)) userZoom = savedWorkspace.zoom;
       if (savedWorkspace.settings === true) showSignatories(true);
@@ -682,7 +742,8 @@
   let userZoom = null; // null = fit whole page; otherwise a scale (1 = 100%)
   const zoomRange = $('zoomRange'), zoomValue = $('zoomValue');
   function fitScale() {
-    return Math.min(1, Math.max(1, preview.clientWidth - 48) / (1056 * 2), Math.max(1, preview.clientHeight - 32) / 816);
+    const [width, height] = selectedFormat() === sf10Format ? [816, 1344] : [1056, 816];
+    return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * 2), Math.max(1, preview.clientHeight - 32) / height);
   }
   function fitPreview() {
     const scale = userZoom === null ? fitScale() : userZoom;

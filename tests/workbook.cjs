@@ -466,6 +466,38 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(pickerOpens, 1);
   assert.deepEqual([1, 2, 3].map(termAverage), ['91.25', '82.50', '']);
   assert.equal(overallAverage(), '99.20');
+
+  const makeSf10Sheet = (range, cells) => ({
+    '!ref': range, ...Object.fromEntries(Object.entries(cells).map(([address, value]) => [
+      address, { t: typeof value === 'number' ? 'n' : 's', v: value }
+    ]))
+  });
+  const sf10 = { SheetNames: ['Front', 'Back'], Sheets: {
+    Front: makeSf10Sheet('B2:R68', {
+      B6: 'for Junior High School (SF10-JHS)', C9: 'Test Learner', L9: 'Year: 2009', O12: '000000123456',
+      M17: 'Grade 7', F18: 'NOTRE DAME OF UPI, INC.', P18: 2024, Q18: '-', R18: 2025,
+      B22: 'Filipino', F22: 82, H22: 83, J22: 84, L22: 85, N22: 84, P22: 'Passed',
+      R36: 84, D38: '21 : 20', P38: 200, M43: 'Grade 8'
+    }),
+    Back: makeSf10Sheet('B2:AE70', {
+      M4: 'Grade  9', M32: 'Grade  10', B36: 'English', F36: 91, L69: 'Test Registrar', Y65: 'Test Principal'
+    })
+  } };
+  assert.throws(() => E.parse(X, sf10, { ...cfg, schoolId: 'nds' }), /no sheet named "Students"/);
+  const sf10Bytes = X.write(sf10, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SF-10.xlsx', arrayBuffer: async () => sf10Bytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'sf10');
+  assert.equal(get('cardViewField').hidden, true);
+  const [sf10Front, sf10Back] = get('cards').innerHTML.split('class="page sf10-page sf10-back"');
+  assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average<\/b> 84.*21 : 20.*200.*Grade 8/);
+  assert.match(sf10Back, /Test Learner.*Grade 9.*Grade 10.*English.*>91<.*Test Registrar.*Test Principal/);
+  const previousPrints = printed;
+  get('btnPrint').onclick();
+  get('btnPrintAll').onclick();
+  assert.equal(printed, previousPrints + 2);
+  get('btnChangeSchool').onclick();
+  get('chooseNdp').onclick();
+  assert.doesNotMatch(get('selFormat').innerHTML, /value="sf10"/);
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });
