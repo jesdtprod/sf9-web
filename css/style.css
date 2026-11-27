@@ -338,8 +338,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-page .sf10-grades thead th:first-child { padding-right:23pt; text-transform:uppercase; }
 .sf10-page .sf10-grades thead th:nth-last-child(2) { padding-inline:0; white-space:nowrap; }
 .sf10-page tbody th, .sf10-page tfoot th { text-align:left; font-weight:400; }
-.sf10-grades .sf10-component th { font-style:italic; }
-.sf10-grades .sf10-component:has(+ .sf10-component) th { padding-left:8pt; }
+.sf10-page .sf10-grades .sf10-component th { padding-left:8pt; font-style:italic; }
 .sf10-page .sf10-ruled { padding-right:3pt; padding-left:2pt; text-align:center; }
 .sf10-page .sf10-ruled:last-child { padding-right:0; }
 .sf10-ruled span { display:block; min-height:13pt; border-bottom:.55pt solid; }
