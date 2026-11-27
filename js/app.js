@@ -574,7 +574,7 @@
     const months = ['Jun', 'July', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Total'];
     const subjectOrder = [
       ['Ch. Form./Religion', 'Ch. From./Religion'], ['Filipino'], ['English'], ['Mathematics', 'Math'],
-      ['Science & Technology', 'Science', 'Science & Technolgy'], ['MAKABAYAN'], ['*Aral. Panlipunan', 'Araling Panlipunan'],
+      ['Science & Technology', 'Science', 'Science & Technolgy'], ['MAKABAYAN'], ['*Araling Panlipunan', 'Aral. Panlipunan'],
       ['*TLE/Computer'], ['*MAPEH'], ['Music & Arts'], ['P.E. & Health'], ['Homeroom'], ['Conduct'], ['Rank']
     ];
     const subjectKey = name => E.key(name).replace(/[^A-Z0-9]/g, '');
@@ -607,26 +607,27 @@
       return '<section class="sf10-record" aria-label="' + esc(r.grade) + '">' +
         '<div class="sf10-record-head"><div class="sf10-classification"><b>Classified as :</b><span>' + esc(r.classification) + '</span><strong>' + esc(r.grade) + '</strong></div>' +
         '<div class="sf10-school"><b>School :</b><strong>' + esc(r.school) + '</strong><span>School Year :</span>' +
-          '<span class="sf10-school-year">' + (r.schoolYear ? esc(r.schoolYear) : '<span></span>-<span></span>') + '</span></div></div>' +
+          '<span class="sf10-school-year">' + esc(r.schoolYear) + '</span></div></div>' +
         '<table class="sf10-grades' + (hasFourth ? '' : ' sf10-three-periods') + '"><colgroup><col><col span="' + periods.length + '"><col><col></colgroup>' +
           '<thead><tr><th scope="col">Subjects</th>' + periods.map(period => '<th scope="col">' + period + '</th>').join('') +
           '<th scope="col">Final Rating</th><th scope="col">Remarks</th></tr></thead><tbody>' + grades + '</tbody>' +
           '<tfoot><tr><th scope="row">Average</th>' + averages +
           '<td class="sf10-general-average" colspan="' + (hasFourth ? 2 : 1) + '">' +
-          (r.averages[3] ? '<span>' + esc(r.averages[3]) + '</span> ' : '') + 'General Average' +
+          (r.averages[3] ? '<span>' + esc(r.averages[3]) + '</span> ' : '') + '<b>General Average :</b>' +
           (r.generalAverage === '' || r.generalAverage == null ? '' : ' <strong>' + esc(r.generalAverage) + '</strong>') + '</td>' +
           ruled(r.averageRemark) + '</tr></tfoot></table>' +
         '<table class="sf10-attendance"><thead><tr><td></td>' +
           months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +
-          attendance('Total Days of School', r.days) + attendance('Total Days Present', r.present) + '</tbody></table>' +
-        (r.cumulativeDays ? line('Total no. of days in school to date', r.cumulativeDays) : line('Total no. of years in school to date', r.years)) +
+          attendance('Total Days of School :', r.days) + attendance('Total Days Present :', r.present) + '</tbody></table>' +
+        (r.cumulativeDays ? line('Total no. of days in school to date', r.cumulativeDays) : line('Total No. of Years in School to Date :', r.years)) +
         '</section>';
     };
-    const header = '<header class="sf10-heading"><img src="' + esc(cfg.school.logo) + '" alt="">' +
+    const header = '<header class="sf10-heading"><div class="sf10-deped-seal"><span>SF 10-JHS</span><img src="assets/deped.png" alt="Department of Education seal"></div>' +
       '<div><strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>' + esc(cfg.school.address) + '</div>' +
-      '<h2>Secondary Student&#39;s Permanent Record</h2><div>for Junior High School (SF10-JHS)</div></div></header>';
+      '<h2>Secondary Student&#39;s Permanent Record</h2><div>for Junior High School (SF10-JHS)</div></div>' +
+      '<img class="sf10-school-seal" src="' + esc(cfg.school.logo) + '" alt=""></header>';
     const personal = '<section class="sf10-personal" aria-label="Learner information">' +
-      '<div class="sf10-fields sf10-identity">' + line('Name:', card.student.name) + '<div class="sf10-birth-date">Date of Birth:' +
+      '<div class="sf10-fields sf10-identity">' + line('Name :', card.student.name) + '<div class="sf10-birth-date">Date of Birth:' +
       line('Year :', p.birthYear) + line('Month:', p.birthMonth) + line('Day:', p.birthDay) + '</div></div>' +
       fields(['Place of Birth', p.birthplace], ['Sex', p.sex]) +
       fields(['Parents/Guardian', p.guardian], ['Occupation', p.occupation]) +
@@ -644,7 +645,7 @@
     return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
       header + personal + card.records.slice(0, 2).map(record).join('') +
       '</section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back">' +
-      line('Name:', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
+      line('Name :', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
   }
 
   function cardHtml(card) {

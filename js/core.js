@@ -315,9 +315,12 @@
 
   function readSf10(wb) {
     const front = wb.Sheets.Front, back = wb.Sheets.Back;
-    if (!front || !back || !/\bSF\s*-?\s*10\b/i.test(norm(front.B6?.v))) return null;
-    const revised = /^Grade\s+7$/i.test(norm(front.V16?.v));
-    const blocks = revised
+    if (!front || !back || ![front.B5, front.B6].some(cell => /\bSF\s*-?\s*10\b/i.test(norm(cell?.v)))) return null;
+    const current = /^Grade\s+7$/i.test(norm(front.V15?.v));
+    const revised = current || /^Grade\s+7$/i.test(norm(front.V16?.v));
+    const blocks = current
+      ? [[front, 15, 20, 34, 36], [front, 41, 46, 60, 62], [back, 4, 9, 23, 25], [back, 30, 35, 49, 51]]
+      : revised
       ? [[front, 16, 21, 35, 36], [front, 41, 46, 60, 61], [back, 4, 9, 23, 24], [back, 29, 34, 48, 49]]
       : [[front, 17, 22, 36, 37], [front, 43, 47, 63, 65], [back, 4, 9, 25, 27], [back, 32, 36, 53, 55]];
     const gradeColumn = revised ? 'V' : 'M';
@@ -331,19 +334,21 @@
     };
     const field = (sheet, address, label) => saved(sheet, address).replace(label, '').trim();
     const frontValue = address => saved(front, address);
+    const revisedAddress = (col, row) => col + (current ? row - 1 : row);
+    const revisedValue = (col, row) => frontValue(revisedAddress(col, row));
     const student = {
-      name: frontValue(revised ? 'C8' : 'C9') || saved(back, revised ? 'C2' : 'D2'),
-      lrn: frontValue(revised ? 'U11' : 'O12')
+      name: (revised ? revisedValue('C', 8) : frontValue('C9')) || saved(back, revised ? 'C2' : 'D2'),
+      lrn: revised ? revisedValue('U', 11) : frontValue('O12')
     };
     const personal = revised ? {
-      birthYear: field(front, 'P8', /^year\s*:\s*/i) || frontValue('Q8'),
-      birthMonth: frontValue('U8') || field(front, 'S8', /^month\s*:\s*/i),
-      birthDay: frontValue('Y8') || field(front, 'X8', /^day\s*:\s*/i),
-      birthplace: frontValue('D9'), sex: frontValue('U9'),
-      guardian: frontValue('D10'), occupation: frontValue('U10'),
-      address: frontValue('D11'), elementary: frontValue('F12'),
-      schoolId: frontValue('U12'), schoolAddress: frontValue('D13'),
-      elementaryYears: frontValue('J14'), elementaryAverage: frontValue('V14')
+      birthYear: field(front, current ? 'O7' : 'P8', /^year\s*:\s*/i) || revisedValue('Q', 8),
+      birthMonth: revisedValue('U', 8) || field(front, revisedAddress('S', 8), /^month\s*:\s*/i),
+      birthDay: revisedValue('Y', 8) || field(front, revisedAddress('X', 8), /^day\s*:\s*/i),
+      birthplace: revisedValue('D', 9), sex: revisedValue('U', 9),
+      guardian: revisedValue('D', 10), occupation: revisedValue('U', 10),
+      address: revisedValue('D', 11), elementary: revisedValue('F', 12),
+      schoolId: revisedValue('U', 12), schoolAddress: revisedValue('D', 13),
+      elementaryYears: revisedValue(current ? 'I' : 'J', 14), elementaryAverage: revisedValue(current ? 'U' : 'V', 14)
     } : {
       birthYear: field(front, 'L9', /^year\s*:\s*/i),
       birthMonth: frontValue('O9') || field(front, 'N9', /^month\s*:\s*/i),
@@ -364,7 +369,7 @@
         const name = read('B' + row);
         if (name) subjects.push({ name, grades: rowValues(row, gradeCols) });
       }
-      const schoolYear = rowValues(header + 1, revised ? 'VWX' : 'PQR').filter(Boolean).join(' - ');
+      const schoolYear = rowValues(header + 1, current ? 'V' : revised ? 'VWX' : 'PQR').filter(Boolean).join(' - ');
       const averageValue = read((revised ? 'V' : 'R') + last);
       const hasAverageRemark = revised && /^(?:passed|failed)$/i.test(averageValue);
       return {
@@ -373,18 +378,19 @@
         subjects, averages: rowValues(last, revised ? 'GJM' : 'FHJL'),
         generalAverage: hasAverageRemark ? '' : averageValue, averageRemark: hasAverageRemark ? averageValue : '',
         days: rowValues(attendance + 1, months), present: rowValues(attendance + 2, months),
-        years: read((revised ? 'G' : 'F') + (attendance + 3))
+        years: read((current ? 'H' : revised ? 'G' : 'F') + (attendance + 3))
       };
     });
+    const transferRow = current ? 57 : 55;
     const transfer = revised ? {
-      destination: [55, 56, 57, 58].map(row => saved(back, 'M' + row)),
-      date: saved(back, 'M59'), remarks: saved(back, 'F60'), additionalRemarks: saved(back, 'F61'),
-      registrar: saved(back, 'B63')
+      destination: [0, 1, 2, 3].map(offset => saved(back, 'M' + (transferRow + offset))),
+      date: saved(back, 'M' + (transferRow + 4)), remarks: saved(back, 'F' + (transferRow + 5)),
+      additionalRemarks: saved(back, 'F' + (transferRow + 6)), registrar: saved(back, 'B' + (transferRow + 8))
     } : {
       destination: [62, 63, 64].map(row => Array.from('JKLMNOP', col => saved(back, col + row)).filter(Boolean).join(' ')),
       date: saved(back, 'J65'), remarks: saved(back, 'F66'), registrar: saved(back, 'L69')
     };
-    const principal = saved(back, revised ? 'Q63' : 'Y65');
+    const principal = saved(back, revised ? 'Q' + (transferRow + 8) : 'Y65');
     const card = { mode: 'sf10', student, personal, records, transfer, principal };
     return { mode: card.mode, students: [student], principal, card };
   }

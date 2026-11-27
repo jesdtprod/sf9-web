@@ -489,7 +489,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(get('selFormat').value, 'sf10');
   assert.equal(get('cardViewField').hidden, true);
   const [sf10Front, sf10Back] = get('cards').innerHTML.split('class="page sf10-page sf10-back"');
-  assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average <strong>84.*>21<.*>20<.*>200<.*Grade 8/);
+  assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average :<\/b> <strong>84.*>21<.*>20<.*>200<.*Grade 8/);
+  assert.match(sf10Front, /SF 10-JHS.*assets\/deped\.png.*assets\/ndupi\.png/);
   assert.match(sf10Back, /Test Learner.*Grade 9.*Grade 10.*English.*>91<.*Test Registrar.*Test Principal/);
   const previousPrints = printed;
   get('btnPrint').onclick();
@@ -515,6 +516,34 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(revised.transfer.destination[3], 'Last address line');
   assert.equal(revised.transfer.additionalRemarks, 'Additional remarks');
   assert.equal(revised.principal, 'Principal Name');
+
+  const currentSf10 = { Sheets: {
+    Front: makeSf10Sheet('B2:Y65', {
+      B5: 'for Junior High School (SF10-JHS)', C7: 'Current Learner', Q7: 2011, U10: '000000123458',
+      I13: 6, U13: 89, V15: 'Grade 7', V16: '2024–2025', V41: 'Grade 8',
+      B20: 'Filipino', G20: 81, J20: 82, M20: 83, P20: 84, S20: 83, V20: 'Passed',
+      D63: 19, E63: 21, V63: 40, H65: 8
+    }),
+    Back: makeSf10Sheet('B2:Y66', {
+      V4: 'Grade 9', V30: 'Grade 10', B35: 'English', G35: 89, J35: 90, M35: 91, P35: 90, V35: 'Passed',
+      M57: 'Test destination', M61: 'December 1', F62: 'Test remarks', B65: 'Registrar Name', Q65: 'Principal Name'
+    })
+  } };
+  const current = E.parse(X, currentSf10, { ...cfg, schoolId: 'ndupi' }).card;
+  assert.deepEqual(current.student, { name: 'Current Learner', lrn: '000000123458' });
+  assert.equal(current.personal.birthYear, '2011');
+  assert.equal(current.personal.elementaryYears, '6');
+  assert.equal(current.personal.elementaryAverage, '89');
+  assert.equal(current.records[0].schoolYear, '2024–2025');
+  assert.deepEqual(current.records[0].subjects[0].grades, ['81', '82', '83', '84', '83', 'Passed']);
+  assert.deepEqual(current.records[1].days.slice(0, 2), ['19', '21']);
+  assert.equal(current.records[1].years, '8');
+  assert.deepEqual(current.records[3].subjects[0].grades, ['89', '90', '91', '90', 'Passed']);
+  assert.equal(current.transfer.destination[0], 'Test destination');
+  assert.equal(current.transfer.date, 'December 1');
+  assert.equal(current.transfer.remarks, 'Test remarks');
+  assert.equal(current.transfer.registrar, 'Registrar Name');
+  assert.equal(current.principal, 'Principal Name');
 
   const rosterHeaders = ['LRN NO.', 'NAME', 'DATE OF BIRTH', 'PLACE OF BIRTH', 'SEX', 'PARENTS/GUARDIAN',
     'OCCUPATION', 'ADDRESS', 'GRADE LEVEL', 'NAME OF SCHOOL', 'SCHOOL ID', 'SCHOOL ADDRESS',
@@ -547,7 +576,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     .matchAll(/<td class="sf10-ruled"><span>(.*?)<\/span><\/td>/g), match => match[1]);
   assert.deepEqual(cellsFor(firstHtml, 'Filipino'), ['80', '81', '84', '', '82', 'PASSED']);
   assert.deepEqual(cellsFor(firstHtml, 'Science &amp; Technology'), ['77', '', '79', '', '', '']);
-  assert.match(firstHtml, /General Average <strong>80.*>Jun<.*>July<.*>21<.*>19<.*>20<.*>0<.*Total no. of days in school to date<\/b><span>40/);
+  assert.match(firstHtml, /General Average :<\/b> <strong>80.*>Jun<.*>July<.*>21<.*>19<.*>20<.*>0<.*Total no. of days in school to date<\/b><span>40/);
   const gradeTen = firstHtml.split('aria-label="Grade 10"')[1];
   assert.deepEqual(cellsFor(gradeTen, 'Mathematics'), ['70', '71', '72', '71', 'FAILED']);
   assert.doesNotMatch(gradeTen, /scope="col">4</);
