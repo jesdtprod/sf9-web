@@ -99,7 +99,7 @@
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
   const formatName = mode => mode === sf10Format ? sf10FormatName : mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
-  const loadedCount = () => model.mode === sf10Format ? '1 learner record' :
+  const loadedCount = () => model.mode === sf10Format ? model.students.length + (model.students.length === 1 ? ' learner record' : ' learner records') :
     model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
   function missingUpiAverageSheet() {
     return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
@@ -112,11 +112,15 @@
     }
   }
   function showWorkbookPrompt(mismatch = false) {
+    const prompt = selectedFormat() === sf10Format
+      ? 'Open an SF-10 workbook with a Students sheet and Grade 7–10 Grades and Attendance sheets.'
+      : mismatch ? 'Open an Excel workbook to load its report card format automatically.'
+      : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.';
     $('cards').innerHTML = '<section class="workbook-welcome no-print" aria-labelledby="workbookWelcomeTitle">' +
       '<div class="workbook-school"><img src="' + esc(cfg.school.logo) + '" alt=""><div><span>REPORT CARD WORKSPACE</span><strong>' + esc(cfg.school.name) + '</strong></div></div>' +
       '<div class="workbook-welcome-body"><div class="workbook-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>' +
       '<h2 id="workbookWelcomeTitle">' + (mismatch ? 'Open a matching workbook' : 'Ready to prepare your report cards?') + '</h2><p>' +
-      (mismatch ? 'Open an Excel workbook to load its report card format automatically.' : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.') + '</p>' +
+      prompt + '</p>' +
       (mismatch ? '<div class="workbook-formats"><div><span>LOADED WORKBOOK</span><strong>' + esc(formatName(model.format)) + '</strong></div><div><span>SELECTED FORMAT</span><strong>' + esc(formatName(selectedFormat())) + '</strong></div></div>' : '') +
       '<div class="workbook-actions"><button id="btnEmptyOpen" class="btn primary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>Open Excel File</button></div>' +
       '<span class="workbook-file-types">Supports .xlsx and .xlsm workbooks</span></div>' +
@@ -343,7 +347,11 @@
     window.ECardDropdowns.sync();
     if (!pendingWorkspace) saveWorkspace();
     fitPreview();
-    if (!model || !visible.length) return;
+    if (!model) {
+      showWorkbookPrompt();
+      return;
+    }
+    if (!visible.length) return;
     if (selectedFormat() !== model.format) {
       showWorkbookPrompt(true);
       return;
@@ -565,20 +573,21 @@
     const fields = (...items) => '<div class="sf10-fields">' + items.map(([label, value]) => line(label, value)).join('') + '</div>';
     const months = ['Jun / Jul', 'Aug / Sep', 'Oct / Nov', 'Dec / Jan', 'Feb / Mar', 'Apr / May', 'Total'];
     const record = r => {
-      const labels = ['1', '2', '3', '4', 'Final Rating', 'Remarks'];
+      const labels = [...r.averages.map((_, i) => i + 1), 'Final Rating', 'Remarks'];
       const grades = r.subjects.map(({ name, grades }) => '<tr><th scope="row">' + esc(name) + '</th>' + grades.map(grade => cell(grade)).join('') + '</tr>').join('');
       const attendance = (label, values) => '<tr><th scope="row">' + label + '</th>' + values.map(value => cell(value)).join('') + '</tr>';
       return '<section class="sf10-record" aria-label="' + esc(r.grade) + '">' +
         fields(['Classified as', r.classification], ['', r.grade]) +
         fields(['School', r.school], ['School Year', r.schoolYear]) +
-        '<table class="sf10-grades"><colgroup><col><col span="4"><col><col></colgroup><thead><tr><th scope="col">Subjects</th>' +
+        '<table class="sf10-grades"><colgroup><col><col span="' + r.averages.length + '"><col><col></colgroup><thead><tr><th scope="col">Subjects</th>' +
           labels.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' + grades + '</tbody>' +
           '<tfoot><tr><th scope="row">Average</th>' + r.averages.map(grade => cell(grade)).join('') +
           '<td colspan="2"><b>General Average</b> ' + esc(r.generalAverage) + '</td></tr></tfoot></table>' +
         '<table class="sf10-attendance"><thead><tr><td></td>' +
           months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +
           attendance('Total Days of School', r.days) + attendance('Total Days Present', r.present) + '</tbody></table>' +
-        line('Total no. of years in school to date', r.years) + '</section>';
+        (r.cumulativeDays ? line('Total no. of days in school to date', r.cumulativeDays) : line('Total no. of years in school to date', r.years)) +
+        '</section>';
     };
     const header = '<header class="sf10-heading"><img src="' + esc(cfg.school.logo) + '" alt="">' +
       '<div><strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>' + esc(cfg.school.address) + '</div>' +

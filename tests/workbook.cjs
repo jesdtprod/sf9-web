@@ -495,6 +495,46 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnPrint').onclick();
   get('btnPrintAll').onclick();
   assert.equal(printed, previousPrints + 2);
+
+  const rosterHeaders = ['LRN NO.', 'NAME', 'DATE OF BIRTH', 'PLACE OF BIRTH', 'SEX', 'PARENTS/GUARDIAN',
+    'OCCUPATION', 'ADDRESS', 'GRADE LEVEL', 'NAME OF SCHOOL', 'SCHOOL ID', 'SCHOOL ADDRESS',
+    'NO. OF YEARS TO FINISH ELEMENTARY', 'AVERAGE'];
+  const rosterBook = { Sheets: {
+    Students: sheet([[], [null, ...rosterHeaders],
+      [null, '100000000001', 'First Learner', 'November 12, 2014', 'Test Town', 'MALE', 'Guardian', 'Teacher',
+        'Test Address', 7, 'Test Elementary', '01234', 'School Address', 6, 88],
+      [null, '100000000002', 'Second Learner', 'January 1, 2013', null, 'FEMALE', null, null, null, 7]]),
+    'G7 Grades': sheet([[], [null, 'LRN NO.', 'NAME', 'Filipino', null, null, 'Science', null, null, 'Average', null, null, 'General Average'],
+      [null, null, null, 1, 2, 3, 1, 2, 3, 1, 2, 3],
+      [null, 100000000002, 'Second Learner', 90, 92, 94],
+      [null, 100000000001, 'Different name spelling', 80, 81, 84, 77, null, 79, 78, 79, 82, 80]]),
+    'G7 Attendance': sheet([[], [null, 'LRN NO.', 'NAME', 'June', null, 'July', null, 'Total'],
+      [null, null, null, 'Total Days of School', 'Total Days Present', 'Total Days of School', 'Total Days Present',
+        'Total Days of School', 'Total Days Present', 'Total No. of Days in School to Date'],
+      [null, 100000000001, 'First Learner', 21, 20, 19, 0, 40, 20, 40]]),
+    'G10 Grades': sheet([[], [null, 'LRN NO.', 'NAME', 'Math'], [null, null, null, 1, 2, 3],
+      [null, '100000000001', 'First Learner', 70, 71, 72]])
+  } };
+  rosterBook.SheetNames = Object.keys(rosterBook.Sheets);
+  const rosterBytes = X.write(rosterBook, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SF-10 ROSTER.xlsx', arrayBuffer: async () => rosterBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'sf10');
+  assert.match(get('status').textContent, /2 learner records/);
+  assert.match(get('selStudent').innerHTML, /First Learner.*Second Learner/);
+  const firstHtml = get('cards').innerHTML;
+  assert.match(firstHtml, /First Learner.*2014.*November.*100000000001.*Test Elementary.*01234/);
+  assert.match(firstHtml, /Filipino<\/th><td class="c">80<\/td><td class="c">81<\/td><td class="c">84<\/td><td class="c">82<\/td><td class="c">PASSED/);
+  assert.match(firstHtml, /Science<\/th><td class="c">77<\/td><td class="c"><\/td><td class="c">79<\/td><td class="c"><\/td><td class="c"><\/td>/);
+  assert.match(firstHtml, /General Average<\/b> 80.*21 : 19.*20 : 0.*Total no. of days in school to date<\/b><span>40/);
+  assert.match(firstHtml, /Grade 10.*Math.*>71<.*FAILED/);
+  assert.doesNotMatch(firstHtml, /Observed Values|Core Values|scope="col">4</);
+  get('selStudent').value = '1';
+  get('selStudent').onchange();
+  assert.match(get('cards').innerHTML, /Second Learner.*Filipino.*>90<.*>94<.*>92<.*PASSED/);
+  assert.doesNotMatch(get('cards').innerHTML, /First Learner|21 : 19/);
+  get('btnPrintAll').onclick();
+  assert.equal((get('cards').innerHTML.match(/aria-label="SF-10 front"/g) || []).length, 2);
+
   get('btnChangeSchool').onclick();
   get('chooseNdp').onclick();
   assert.doesNotMatch(get('selFormat').innerHTML, /value="sf10"/);

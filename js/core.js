@@ -204,6 +204,119 @@
     return { mode: card.mode, students: [student], adviser: card.adviser, principal: card.principal, card };
   }
 
+  const sf10Grades = [7, 8, 9, 10];
+  const sf10Months = ['JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR', 'APR', 'MAY'];
+  const sf10Value = (row, col) => row?.[col] == null ? '' : norm(row.display[col] ?? row[col]);
+
+  function readSf10Roster(XLSX, wb, cfg) {
+    const names = new Map(Object.keys(wb.Sheets).map(name => [key(name), name]));
+    if (!sf10Grades.some(grade => names.has('G' + grade + ' GRADES') || names.has('G' + grade + ' ATTENDANCE'))) return null;
+
+    const table = name => {
+      const rows = sheetRows(XLSX, wb, name);
+      const header = rows.findIndex(row => row.some(value => /^LRN\b/i.test(norm(value))) &&
+        row.some(value => /^(?:NAME|STUDENT NAME|LEARNER NAME)$/i.test(norm(value))));
+      if (header < 0) throw new Error('The Excel sheet "' + name + '" needs LRN and Name headers.');
+      const headers = rows[header];
+      const lrnCol = headers.findIndex(value => /^LRN\b/i.test(norm(value)));
+      const nameCol = headers.findIndex(value => /^(?:NAME|STUDENT NAME|LEARNER NAME)$/i.test(norm(value)));
+      return { rows, header, headers, lrnCol, nameCol };
+    };
+    const roster = table(names.get(key(cfg.sheets.students)) || cfg.sheets.students);
+    const studentField = (row, label) => sf10Value(row, roster.headers.findIndex(value => key(value) === label));
+    const students = roster.rows.slice(roster.header + 1).flatMap(row => {
+      const name = norm(row[roster.nameCol]);
+      if (!name) return [];
+      const field = label => studentField(row, label);
+      const birthRaw = row[roster.headers.findIndex(value => key(value) === 'DATE OF BIRTH')];
+      const birth = parseDate(birthRaw);
+      const utc = typeof birthRaw === 'number';
+      const personal = {
+        birthYear: birth ? (utc ? birth.getUTCFullYear() : birth.getFullYear()) : '',
+        birthMonth: birth ? birth.toLocaleDateString('en-US', { month: 'long', ...(utc && { timeZone: 'UTC' }) }) : '',
+        birthDay: birth ? (utc ? birth.getUTCDate() : birth.getDate()) : '',
+        birthplace: field('PLACE OF BIRTH'), sex: field('SEX'), guardian: field('PARENTS/GUARDIAN'),
+        occupation: field('OCCUPATION'), address: field('ADDRESS'), elementary: field('NAME OF SCHOOL'),
+        schoolId: field('SCHOOL ID'), schoolAddress: field('SCHOOL ADDRESS'),
+        elementaryYears: field('NO. OF YEARS TO FINISH ELEMENTARY'), elementaryAverage: field('AVERAGE')
+      };
+      return [{ name, lrn: norm(row[roster.lrnCol]), personal, grade: field('GRADE LEVEL'), section: field('SECTION') }];
+    });
+    if (!students.length) throw new Error('The SF-10 Students sheet has no learner records.');
+
+    const readGradeTable = (grade, kind) => {
+      const name = names.get('G' + grade + ' ' + kind);
+      if (!name) return null;
+      const data = table(name);
+      return { ...data, ...indexRows(data.rows, data.header + 2, data.nameCol, data.lrnCol) };
+    };
+    const sf10Tables = sf10Grades.map(grade => ({
+      grade, grades: readGradeTable(grade, 'GRADES'), attendance: readGradeTable(grade, 'ATTENDANCE')
+    }));
+    return { mode: 'sf10', students, sf10Tables };
+  }
+
+  function buildSf10RosterCard(model, student, cfg) {
+    const periods = [1, 2, 3];
+    const records = model.sf10Tables.map(({ grade, grades, attendance }) => {
+      const gradeRow = grades && findUpiStudentRow(grades, student);
+      const periodHeaders = grades?.rows[grades.header + 1] || [];
+      const columns = (grades?.headers || []).flatMap((value, col) =>
+        col > Math.max(grades.lrnCol, grades.nameCol) && norm(value) ? [{ name: norm(value), col }] : []);
+      const marks = ({ col }, index) => {
+        const end = columns[index + 1]?.col ?? periodHeaders.length;
+        return periods.map(period => {
+          const offset = periodHeaders.slice(col, end).findIndex(value => norm(value) === String(period));
+          return offset < 0 ? -1 : col + offset;
+        });
+      };
+      const subjects = [];
+      let averages = periods.map(() => ''), generalAverage = '';
+      columns.forEach((column, i) => {
+        const label = key(column.name);
+        if (label === 'GENERAL AVERAGE') {
+          generalAverage = sf10Value(gradeRow, column.col);
+          return;
+        }
+        const cols = marks(column, i);
+        if (cols.every(col => col < 0)) return;
+        const scores = cols.map(col => num(gradeRow?.[col]) || null);
+        const display = cols.map((col, j) => scores[j] == null ? '' : sf10Value(gradeRow, col));
+        if (label === 'AVERAGE') {
+          averages = display;
+          return;
+        }
+        const final = label !== 'RANK' && scores.every(score => score != null)
+          ? Math.round(scores.reduce((sum, score) => sum + score, 0) / periods.length) : null;
+        subjects.push({ name: column.name, grades: [...display, final, remark(final, cfg)] });
+      });
+
+      const attendanceRow = attendance && findUpiStudentRow(attendance, student);
+      const headers = attendance?.headers || [];
+      const subheaders = attendance?.rows[attendance.header + 1] || [];
+      const monthColumn = month => headers.findIndex(value => key(value).slice(0, 3) === month);
+      const attendanceValues = offset => {
+        const counts = sf10Months.map(month => {
+          const col = monthColumn(month);
+          return col < 0 ? '' : sf10Value(attendanceRow, col + offset);
+        });
+        const pairs = counts.filter((_, i) => i % 2 === 0).map((first, i) => {
+          const second = counts[i * 2 + 1];
+          return first || second ? first + ' : ' + second : '';
+        });
+        const totalColumn = headers.findIndex(value => key(value) === 'TOTAL');
+        const total = totalColumn < 0 ? '' : sf10Value(attendanceRow, totalColumn + offset);
+        return [...pairs, total];
+      };
+      const cumulativeDays = sf10Value(attendanceRow, subheaders.findIndex(value => /\bDAYS IN SCHOOL TO DATE\b/.test(key(value))));
+      return {
+        grade: 'Grade ' + grade, school: cfg.school.name.toUpperCase(), subjects, averages, generalAverage,
+        days: attendanceValues(0), present: attendanceValues(1), cumulativeDays
+      };
+    });
+    return { mode: model.mode, student, personal: student.personal, records, transfer: { destination: ['', '', ''] } };
+  }
+
   function readSf10(wb) {
     const front = wb.Sheets.Front, back = wb.Sheets.Back;
     if (!front || !back || !/\bSF\s*-?\s*10\b/i.test(norm(front.B6?.v)) ||
@@ -260,7 +373,7 @@
   function parse(XLSX, wb, cfg) {
     const S = cfg.sheets;
     if (cfg.schoolId === 'ndupi') {
-      const sf10 = readSf10(wb);
+      const sf10 = readSf10Roster(XLSX, wb, cfg) || readSf10(wb);
       if (sf10) return sf10;
     }
     if (cfg.schoolId === 'ndupi' && !wb.Sheets[S.students]) {
@@ -393,6 +506,7 @@
 
   function buildCard(model, st, cfg) {
     if (model.card) return model.card;
+    if (model.mode === 'sf10') return buildSf10RosterCard(model, st, cfg);
     const threeTerms = model.mode !== 'quarters';
     const vrow = find(model.values, st);
     const values = (threeTerms ? model.termValues : cfg.values).map((v, i) => ({
