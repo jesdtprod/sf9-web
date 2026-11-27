@@ -311,6 +311,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-transfer-details .sf10-field span {
   align-self:stretch; display:grid; align-items:center;
 }
+.sf10-personal .sf10-field span, .sf10-back > .sf10-field span { text-align:left; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :first-child b { min-width:74pt; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :nth-child(2) b { flex-basis:33%; text-align:right; }
 .sf10-personal .sf10-fields:last-child > :first-child span { margin-left:15pt; }
