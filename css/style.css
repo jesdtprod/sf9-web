@@ -298,7 +298,6 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-identity { grid-template-columns:43% 57%; }
 .sf10-identity > :nth-child(2) { padding-left:20pt; }
 .sf10-birth-date { display:flex; gap:5pt; white-space:nowrap; }
-.sf10-birth-date > span { align-self:center; }
 .sf10-field { display:flex; align-items:baseline; gap:3pt; flex:1; min-width:0; min-height:13.75pt; }
 .sf10-field b { flex-shrink:0; font-weight:400; }
 .sf10-field b:empty { display:none; }
@@ -311,7 +310,10 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-transfer-details .sf10-field span {
   align-self:stretch; display:grid; align-items:center;
 }
-.sf10-personal .sf10-field span, .sf10-back > .sf10-field span { text-align:left; }
+.sf10-personal .sf10-field b, .sf10-birth-date > span, .sf10-back > .sf10-field b {
+  align-self:end; padding-bottom:.55pt;
+}
+.sf10-personal .sf10-field span, .sf10-back > .sf10-field span { align-items:end; text-align:left; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :first-child b { min-width:74pt; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :nth-child(2) b { flex-basis:33%; text-align:right; }
 .sf10-personal .sf10-fields:last-child > :first-child span { margin-left:15pt; }
