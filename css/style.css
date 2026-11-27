@@ -291,7 +291,6 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-school-seal { top:0; right:.78in; }
 .sf10-heading strong { font-size:12.5pt; }
 .sf10-heading h2 { margin:2pt 0; font-size:10pt; text-transform:uppercase; }
-.sf10-heading h2, .sf10-heading h2 + div { text-decoration:underline; }
 .sf10-heading h2 + div { font-size:8pt; }
 .sf10-personal { margin:0 0 13pt 2pt; font-size:9pt; }
 .sf10-fields { display:grid; grid-template-columns:67% 33%; }
