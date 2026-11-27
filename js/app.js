@@ -627,7 +627,7 @@
       '<h2>Secondary Student&#39;s Permanent Record</h2><div>for Junior High School (SF10-JHS)</div></div>' +
       '<img class="sf10-school-seal" src="' + esc(cfg.school.logo) + '" alt=""></header>';
     const personal = '<section class="sf10-personal" aria-label="Learner information">' +
-      '<div class="sf10-fields sf10-identity">' + line('Name :', card.student.name) + '<div class="sf10-birth-date">Date of Birth:' +
+      '<div class="sf10-fields sf10-identity">' + line('Name :', card.student.name) + '<div class="sf10-birth-date"><span>Date of Birth:</span>' +
       line('Year :', p.birthYear) + line('Month:', p.birthMonth) + line('Day:', p.birthDay) + '</div></div>' +
       fields(['Place of Birth', p.birthplace], ['Sex', p.sex]) +
       fields(['Parents/Guardian', p.guardian], ['Occupation', p.occupation]) +
