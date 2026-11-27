@@ -358,6 +358,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-transfer-details .sf10-field { min-height:13.75pt; }
 .sf10-transfer-details .sf10-field b { flex-basis:38.8%; text-align:right; margin-right:3pt; }
 .sf10-transfer-details .sf10-field:is(:first-child, :nth-last-child(2)) b { text-align:left; }
+.sf10-transfer-details .sf10-field:nth-last-child(-n+2) b { flex-basis:4.75em; }
 .sf10-transfer-details .sf10-field b:empty { display:block; }
 .sf10-signatures { display:grid; grid-template-columns:37% 36%; justify-content:space-between; margin-top:14pt; }
 .sf10-signatures .sf10-field { flex-direction:column-reverse; align-items:stretch; text-align:center; gap:2pt; }
