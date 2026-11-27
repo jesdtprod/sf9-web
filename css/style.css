@@ -282,6 +282,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
   font:9pt/1.15 "Book Antiqua", "Palatino Linotype", Palatino, serif;
 }
 .sf10-page::after { content:none; }
+.sf10-content { display:flow-root; }
 .sf10-heading { position:relative; min-height:.9in; text-align:center; }
 .sf10-heading img { width:.72in; height:.72in; object-fit:contain; }
 .sf10-deped-seal, .sf10-school-seal { position:absolute; }
@@ -304,21 +305,21 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-field span {
   flex:1; min-width:0; min-height:8pt; padding:0 2pt; border-bottom:.55pt solid; overflow-wrap:anywhere; text-align:center;
 }
-.sf10-personal .sf10-field, .sf10-back > .sf10-field, .sf10-record > .sf10-field,
+.sf10-personal .sf10-field, .sf10-back .sf10-content > .sf10-field, .sf10-record > .sf10-field,
 .sf10-transfer-details .sf10-field { align-items:center; }
-.sf10-personal .sf10-field span, .sf10-back > .sf10-field span, .sf10-record > .sf10-field span,
+.sf10-personal .sf10-field span, .sf10-back .sf10-content > .sf10-field span, .sf10-record > .sf10-field span,
 .sf10-transfer-details .sf10-field span {
   align-self:stretch; display:grid; align-items:center;
 }
-.sf10-personal .sf10-field b, .sf10-birth-date > span, .sf10-back > .sf10-field b {
+.sf10-personal .sf10-field b, .sf10-birth-date > span, .sf10-back .sf10-content > .sf10-field b {
   align-self:end; padding-bottom:.55pt;
 }
-.sf10-personal .sf10-field span, .sf10-back > .sf10-field span { align-items:end; text-align:left; }
+.sf10-personal .sf10-field span, .sf10-back .sf10-content > .sf10-field span { align-items:end; text-align:left; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :first-child b { min-width:74pt; }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :nth-child(2) b { flex-basis:33%; text-align:right; }
 .sf10-personal .sf10-fields:last-child > :first-child span { margin-left:15pt; }
 .sf10-birth-date > :last-child { flex:.65; }
-.sf10-back > .sf10-field { max-width:43%; margin:6pt 0 10pt 2pt; }
+.sf10-back .sf10-content > .sf10-field { max-width:43%; margin:6pt 0 10pt 2pt; }
 .sf10-record { --sf10-attendance-row-height:13.75pt; border-top:1.5pt solid; padding-top:2pt; }
 .sf10-record:last-child, .sf10-back .sf10-record + .sf10-record { border-bottom:1.5pt solid; padding-bottom:10pt; }
 .sf10-record + .sf10-record { margin-top:10pt; }

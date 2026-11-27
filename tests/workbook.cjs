@@ -530,11 +530,13 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     Front: makeSf10Sheet('B2:Y65', {
       B5: 'for Junior High School (SF10-JHS)', C7: 'Current Learner', Q7: 2011, U10: '000000123458',
       I13: 6, U13: 89, V15: 'Grade 7', V16: '2024–2025', V41: 'Grade 8',
-      B20: 'Filipino', G20: 81, J20: 82, M20: 83, P20: 84, S20: 83, V20: 'Passed',
+      B18: 'SUBJECTS', B20: 'Filipino', G20: 81, J20: 82, M20: 83, P20: 84, S20: 83, V20: 'Passed',
+      P34: 'General Average :', B37: 'Total Days of School :',
       D63: 19, E63: 21, V63: 40, H65: 8
     }),
     Back: makeSf10Sheet('B2:Y66', {
-      V4: 'Grade 9', V30: 'Grade 10', B35: 'English', G35: 89, J35: 90, M35: 91, P35: 90, V35: 'Passed',
+      V4: 'Grade 9', V30: 'Grade 10', B33: 'SUBJECTS', B35: 'English', G35: 89, J35: 90, M35: 91, P35: 90, V35: 'Passed',
+      P49: 'General Average :', B52: 'Total Days of School :', D57: 'A Copy Of This Record Was Sent To :',
       M57: 'Test destination', M61: 'December 1', F62: 'Test remarks', B65: 'Registrar Name', Q65: 'Principal Name'
     })
   } };
@@ -553,6 +555,26 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(current.transfer.remarks, 'Test remarks');
   assert.equal(current.transfer.registrar, 'Registrar Name');
   assert.equal(current.principal, 'Principal Name');
+
+  const insertSf10Subject = (sheet, first, name) => {
+    const cells = Object.fromEntries(Object.entries(sheet).flatMap(([address, cell]) => {
+      const match = address.match(/^([A-Z]+)(\d+)$/);
+      if (!match) return [];
+      const row = Number(match[2]);
+      return [[match[1] + (row >= first ? row + 1 : row), cell.v]];
+    }));
+    return makeSf10Sheet('B2:Y67', { ...cells, ['B' + first]: name, ['G' + first]: 92 });
+  };
+  const expanded = E.parse(X, { Sheets: {
+    Front: insertSf10Subject(currentSf10.Sheets.Front, 20, 'Robotics'),
+    Back: insertSf10Subject(currentSf10.Sheets.Back, 35, 'Media Studies')
+  } }, { ...cfg, schoolId: 'ndupi' }).card;
+  assert.deepEqual(expanded.records[0].subjects.map(subject => subject.name), ['Robotics', 'Filipino']);
+  assert.deepEqual(expanded.records[1].days, current.records[1].days);
+  assert.deepEqual(expanded.records[3].subjects.map(subject => subject.name), ['Media Studies', 'English']);
+  assert.deepEqual(expanded.records[3].subjects[1].grades, current.records[3].subjects[0].grades);
+  assert.deepEqual(expanded.transfer, current.transfer);
+  assert.equal(expanded.principal, current.principal);
 
   const rosterHeaders = ['LRN NO.', 'NAME', 'DATE OF BIRTH', 'PLACE OF BIRTH', 'SEX', 'PARENTS/GUARDIAN',
     'OCCUPATION', 'ADDRESS', 'GRADE LEVEL', 'NAME OF SCHOOL', 'SCHOOL ID', 'SCHOOL ADDRESS',
@@ -585,10 +607,11 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const cellsFor = (html, label) => Array.from(html.match(new RegExp(label + '</th>(.*?)</tr>'))[1]
     .matchAll(/<td class="sf10-ruled"><span>(.*?)<\/span><\/td>/g), match => match[1]);
   assert.deepEqual(cellsFor(firstHtml, 'Filipino'), ['80', '81', '84', '', '82', 'PASSED']);
-  assert.deepEqual(cellsFor(firstHtml, 'Science &amp; Technology'), ['77', '', '79', '', '', '']);
+  assert.deepEqual(cellsFor(firstHtml, 'Science'), ['77', '', '79', '', '', '']);
+  assert.doesNotMatch(firstHtml, /TLE\/Computer|Homeroom/);
   assert.match(firstHtml, /General Average :<\/b> <strong>80.*>Jun<.*>July<.*>21<.*>19<.*>20<.*>0<.*Total no. of days in school to date<\/b><span>40/);
   const gradeTen = firstHtml.split('aria-label="Grade 10"')[1];
-  assert.deepEqual(cellsFor(gradeTen, 'Mathematics'), ['70', '71', '72', '71', 'FAILED']);
+  assert.deepEqual(cellsFor(gradeTen, 'Math'), ['70', '71', '72', '71', 'FAILED']);
   assert.doesNotMatch(gradeTen, /scope="col">4</);
   assert.doesNotMatch(firstHtml, /Observed Values|Core Values/);
   get('selStudent').value = '1';
@@ -598,6 +621,18 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnPrintAll').onclick();
   assert.equal((get('cards').innerHTML.match(/aria-label="SF-10 front"/g) || []).length, 2);
   assert.equal((get('cards').innerHTML.match(/<b>Registrar<\/b><span>Edited SF-10 Registrar<\/span>/g) || []).length, 2);
+
+  rosterBook.Sheets['G7 Grades'] = sheet([[],
+    [null, 'LRN NO.', 'NAME', 'Earth Science', null, null, 'Robotics', null, null, 'Filipino'],
+    [null, null, null, 1, 2, 3, 1, 2, 3, 1, 2, 3],
+    [null, 100000000001, 'First Learner', 76, 77, 78, 90, 91, 92, 80, 81, 84]]);
+  const updatedRosterBytes = X.write(rosterBook, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPDATED ROSTER.xlsx', arrayBuffer: async () => updatedRosterBytes }], value: '' } });
+  get('selStudent').value = '0';
+  get('selStudent').onchange();
+  const updatedHtml = get('cards').innerHTML;
+  assert.match(updatedHtml, /Earth Science.*Robotics.*Filipino/);
+  assert.deepEqual(cellsFor(updatedHtml, 'Robotics'), ['90', '91', '92', '', '91', 'PASSED']);
 
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G11.xlsx', arrayBuffer: async () => bytes }], value: '' } });
   assert.equal(get('secondarySignatoryLabel').textContent, 'Class Adviser');

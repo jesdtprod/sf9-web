@@ -355,6 +355,7 @@
     }
     const st = visible[+$('selStudent').value || 0];
     $('cards').innerHTML = cardHtml(E.buildCard(model, st, cfg));
+    fitSf10Pages();
     $('cards').scrollTop = 0;
   }
   $('btnPrint').onclick = () => { if (!model || selectedFormat() !== model.format) return; renderOne(); window.print(); };
@@ -363,9 +364,31 @@
     const selected = visible[+$('selStudent').value || 0];
     const section = secLabel(selected);
     $('cards').innerHTML = visible.filter(student => secLabel(student) === section).map(student => cardHtml(E.buildCard(model, student, cfg))).join('');
+    fitSf10Pages();
     window.print();
   };
+  window.addEventListener('beforeprint', fitSf10Pages);
   window.addEventListener('afterprint', () => { if (model) renderOne(); });
+
+  function fitSf10Pages() {
+    let pages = [...$('cards').querySelectorAll('.sf10-page')];
+    for (const page of pages) page.firstElementChild.style.zoom = '';
+    // Browser zoom can round table row heights, so remeasure pages that need scaling.
+    for (let pass = 0; pass < 3 && pages.length; pass++) {
+      const adjustments = pages.flatMap(page => {
+        const content = page.firstElementChild;
+        const paper = page.getBoundingClientRect();
+        const body = content.getBoundingClientRect();
+        const bottomPadding = parseFloat(getComputedStyle(page).paddingBottom) * paper.height / page.offsetHeight;
+        const available = paper.bottom - bottomPadding - body.top;
+        if (available <= 0 || body.height <= available) return [];
+        const zoom = Number(content.style.zoom || 1) * available / body.height * 0.98;
+        return [{ page, content, zoom }];
+      });
+      for (const { content, zoom } of adjustments) content.style.zoom = String(zoom);
+      pages = adjustments.map(({ page }) => page);
+    }
+  }
 
   /* ---------- card templates ---------- */
   const cell = (v, cls) => '<td class="' + (cls || 'c') + '">' + esc(v) + '</td>';
@@ -569,12 +592,6 @@
     const line = (label, value) => '<div class="sf10-field"><b>' + esc(label) + '</b><span>' + esc(value) + '</span></div>';
     const fields = (...items) => '<div class="sf10-fields">' + items.map(([label, value]) => line(label, value)).join('') + '</div>';
     const months = ['Jun', 'July', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Total'];
-    const subjectOrder = [
-      ['Ch. Form./Religion', 'Ch. From./Religion'], ['Filipino'], ['English'], ['Mathematics', 'Math'],
-      ['Science & Technology', 'Science', 'Science & Technolgy'], ['MAKABAYAN'], ['*Araling Panlipunan', 'Aral. Panlipunan'],
-      ['*TLE/Computer'], ['*MAPEH'], ['Music & Arts'], ['P.E. & Health'], ['Homeroom'], ['Conduct'], ['Rank']
-    ];
-    const subjectKey = name => E.key(name).replace(/[^A-Z0-9]/g, '');
     const monthlyValues = values => values.length === months.length ? values :
       [...values.slice(0, -1).flatMap(pair => {
         const [first, second] = String(pair ?? '').split(':');
@@ -584,17 +601,10 @@
     const record = r => {
       const hasFourth = r.grade !== 'Grade 10' || !!r.averages[3] || r.subjects.some(s => s.grades.length === 6 && s.grades[3] !== '');
       const periods = hasFourth ? [1, 2, 3, 4] : [1, 2, 3];
-      const remaining = r.subjects.slice();
-      const subjects = subjectOrder.map(([name, ...aliases]) => {
-        const keys = [name, ...aliases].map(subjectKey);
-        const index = remaining.findIndex(subject => keys.includes(subjectKey(subject.name)));
-        return { name, grades: index < 0 ? [] : remaining.splice(index, 1)[0].grades };
-      });
-      subjects.splice(subjects.findIndex(subject => subject.name === 'Homeroom'), 0, ...remaining);
-      const grades = subjects.map(({ name, grades }) => {
+      const grades = r.subjects.map(({ name, grades }) => {
         const marks = grades.slice(0, -2);
         const finals = grades.slice(-2);
-        const style = name === 'Music & Arts' || name === 'P.E. & Health' ? ' class="sf10-component"' : '';
+        const style = /^(?:Music\s*&\s*Arts|P\.?\s*E\.?\s*&\s*Health)$/i.test(name) ? ' class="sf10-component"' : '';
         return '<tr' + style + '><th scope="row">' + esc(name) + '</th>' +
           periods.map((_, j) => ruled(marks[j])).join('') + ruled(finals[0]) + ruled(finals[1]) + '</tr>';
       }).join('');
@@ -639,10 +649,10 @@
       line('Date :', t.date) + line('Remarks :', t.remarks) +
       line('', t.additionalRemarks) + '</div><div class="sf10-signatures">' +
       line('Registrar', card.registrar ?? t.registrar) + line('Principal', card.principal) + '</div></section>';
-    return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
+    return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front"><div class="sf10-content">' +
       header + personal + card.records.slice(0, 2).map(record).join('') +
-      '</section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back">' +
-      line('Name:', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
+      '</div></section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back"><div class="sf10-content">' +
+      line('Name:', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</div></section></div></div>';
   }
 
   function cardHtml(card) {
@@ -810,6 +820,7 @@
     const keep = preview.scrollTop / Math.max(1, preview.scrollHeight);
     userZoom = z === null ? null : Math.min(3, Math.max(0.25, z));
     fitPreview();
+    fitSf10Pages();
     if (userZoom === null) {
       const n = preview.querySelectorAll('.card-spread').length;
       preview.scrollTop = Math.round(keep * n) * preview.clientHeight;
@@ -839,7 +850,10 @@
     wheelLockedUntil = now + 600;
     preview.scrollTo({ top: next * preview.clientHeight, behavior: 'smooth' });
   }, { passive: false });
-  new ResizeObserver(fitPreview).observe(preview);
+  new ResizeObserver(() => {
+    fitPreview();
+    fitSf10Pages();
+  }).observe(preview);
   fitPreview();
 
   (function initLandingConvexPattern() {
