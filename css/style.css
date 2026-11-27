@@ -306,9 +306,9 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
   flex:1; min-width:0; min-height:8pt; padding:0 2pt; border-bottom:.55pt solid; overflow-wrap:anywhere; text-align:center;
 }
 .sf10-personal .sf10-field, .sf10-back > .sf10-field, .sf10-record > .sf10-field,
-.sf10-transfer-details .sf10-field, .sf10-transfer-remarks .sf10-field { align-items:center; }
+.sf10-transfer-details .sf10-field { align-items:center; }
 .sf10-personal .sf10-field span, .sf10-back > .sf10-field span, .sf10-record > .sf10-field span,
-.sf10-transfer-details .sf10-field span, .sf10-transfer-remarks .sf10-field span {
+.sf10-transfer-details .sf10-field span {
   align-self:stretch; display:grid; align-items:center;
 }
 .sf10-personal .sf10-fields:not(.sf10-identity) > :first-child b { min-width:74pt; }
@@ -354,11 +354,10 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-record > .sf10-field { min-height:var(--sf10-attendance-row-height); max-width:58%; padding-left:2pt; }
 .sf10-record > .sf10-field b { flex-basis:54%; }
 .sf10-transfer { margin-top:12pt; }
-.sf10-transfer-details, .sf10-transfer-remarks { margin-left:16.2%; }
-.sf10-transfer-details .sf10-field, .sf10-transfer-remarks .sf10-field { min-height:13.75pt; }
+.sf10-transfer-details { margin-left:16.2%; }
+.sf10-transfer-details .sf10-field { min-height:13.75pt; }
 .sf10-transfer-details .sf10-field b { flex-basis:38.8%; text-align:right; margin-right:3pt; }
-.sf10-transfer-details .sf10-field b:empty, .sf10-transfer-remarks .sf10-field b:empty { display:block; }
-.sf10-transfer-remarks .sf10-field b { flex-basis:11%; }
+.sf10-transfer-details .sf10-field b:empty { display:block; }
 .sf10-signatures { display:grid; grid-template-columns:37% 36%; justify-content:space-between; margin-top:14pt; }
 .sf10-signatures .sf10-field { flex-direction:column-reverse; align-items:stretch; text-align:center; gap:2pt; }
 .sf10-signatures .sf10-field span { min-height:11pt; font-weight:700; }

@@ -639,7 +639,7 @@
     const t = card.transfer;
     const transfer = '<section class="sf10-transfer" aria-label="Record transfer"><div class="sf10-transfer-details">' +
       Array.from({ length: 4 }, (_, i) => line(i === 0 ? 'A Copy Of This Record Was Sent To :' : '', t.destination[i])).join('') +
-      line('Date :', t.date) + '</div><div class="sf10-transfer-remarks">' + line('Remarks :', t.remarks) +
+      line('Date :', t.date) + line('Remarks :', t.remarks) +
       line('', t.additionalRemarks) + '</div><div class="sf10-signatures">' +
       line('Registrar', t.registrar) + line('Principal', card.principal) + '</div></section>';
     return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
