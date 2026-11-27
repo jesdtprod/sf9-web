@@ -276,19 +276,19 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
   page:sf10;
   display:block;
   width:8.5in;
-  height:14in;
-  padding:.65in 1.125in .25in .52in;
+  height:11in;
+  padding:.35in 1.125in .25in .52in;
   color:#000;
   font:9pt/1.12 Arial, sans-serif;
 }
 .sf10-page::after { content:none; }
-.sf10-heading { position:relative; min-height:.9in; padding-right:.3in; text-align:center; }
+.sf10-heading { position:relative; min-height:.75in; padding-right:.3in; text-align:center; }
 .sf10-heading img { position:absolute; inset:1pt auto auto .69in; width:.66in; height:.66in; object-fit:contain; }
 .sf10-heading strong { font-size:12.5pt; }
 .sf10-heading h2 { margin:5pt 0 2pt; font-size:10pt; text-transform:uppercase; }
 .sf10-heading h2, .sf10-heading h2 + div { text-decoration:underline; }
 .sf10-heading h2 + div { font-size:8pt; }
-.sf10-personal { margin:0 .32in 10pt 2pt; font-size:8pt; }
+.sf10-personal { margin:0 .32in 7pt 2pt; font-size:8pt; }
 .sf10-fields { display:grid; grid-template-columns:67% 33%; }
 .sf10-fields > :nth-child(2) { padding-left:8pt; }
 .sf10-identity { grid-template-columns:45% 55%; }
@@ -297,6 +297,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-field { display:flex; align-items:baseline; gap:3pt; flex:1; min-width:0; min-height:11.5pt; }
 .sf10-field b { flex-shrink:0; font-weight:400; }
 .sf10-field b:empty { display:none; }
+.sf10-personal .sf10-field { min-height:10.5pt; }
 .sf10-field span {
   flex:1; min-width:0; min-height:8pt; padding:0 2pt; border-bottom:.55pt solid; overflow-wrap:anywhere; text-align:center;
 }
@@ -304,11 +305,11 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-personal .sf10-fields:last-child > :first-child { max-width:68%; }
 .sf10-birth-date > :last-child { flex:.65; }
 .sf10-identity > .sf10-field b, .sf10-back > .sf10-field b { text-transform:uppercase; }
-.sf10-back > .sf10-field { max-width:43%; margin:3pt 0 10pt 2pt; }
+.sf10-back > .sf10-field { max-width:43%; margin:3pt 0 7pt 2pt; }
 .sf10-record { border-top:1.5pt solid; padding-top:2pt; }
-.sf10-record:last-child, .sf10-back .sf10-record + .sf10-record { border-bottom:1.5pt solid; padding-bottom:10pt; }
-.sf10-record + .sf10-record { margin-top:10pt; }
-.sf10-record-head { margin-bottom:11.5pt; }
+.sf10-record:last-child, .sf10-back .sf10-record + .sf10-record { border-bottom:1.5pt solid; padding-bottom:7pt; }
+.sf10-record + .sf10-record { margin-top:7pt; }
+.sf10-record-head { margin-bottom:8pt; }
 .sf10-classification, .sf10-school { display:grid; align-items:baseline; column-gap:5pt; min-height:13pt; }
 .sf10-classification { grid-template-columns:max-content 1fr 19.3%; }
 .sf10-school { grid-template-columns:26.4% 36.7% 1fr 19.3%; }
@@ -320,12 +321,12 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-school-year:has(span) { border:0; }
 .sf10-school-year span { flex:1; min-height:9pt; border-bottom:.55pt solid; }
 .sf10-page table { table-layout:fixed; }
-.sf10-page table th, .sf10-page table td { height:12.3pt; padding:0 2pt; border:0; background:none; overflow-wrap:anywhere; }
+.sf10-page table th, .sf10-page table td { height:11.25pt; padding:0 2pt; border:0; background:none; overflow-wrap:anywhere; }
 .sf10-grades col:first-child { width:26.8%; }
 .sf10-grades col:nth-child(2), .sf10-grades col:nth-child(3) { width:10.7%; }
 .sf10-grades.sf10-three-periods col:nth-child(3) { width:21.4%; }
 .sf10-grades thead { border-block:1.5pt solid; }
-.sf10-page .sf10-grades thead th { height:19pt; font-weight:400; }
+.sf10-page .sf10-grades thead th { height:17pt; font-weight:400; }
 .sf10-page .sf10-grades thead th:first-child { padding-right:23pt; font-size:8.5pt; font-weight:700; text-transform:uppercase; }
 .sf10-grades thead th:nth-last-child(2) { font-size:8pt; }
 .sf10-page tbody th, .sf10-page tfoot th { text-align:left; font-weight:400; }
@@ -333,7 +334,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-grades .sf10-component:has(+ .sf10-component) th { padding-left:8pt; }
 .sf10-page .sf10-ruled { padding-right:3pt; padding-left:2pt; text-align:center; }
 .sf10-page .sf10-ruled:last-child { padding-right:0; }
-.sf10-ruled span { display:block; min-height:11.5pt; border-bottom:.55pt solid; }
+.sf10-ruled span { display:block; min-height:10.75pt; border-bottom:.55pt solid; }
 .sf10-general-average { text-align:center; }
 .sf10-attendance thead td, .sf10-attendance tbody th { width:15%; }
 .sf10-attendance thead th:last-child { width:19.3%; }
@@ -342,13 +343,13 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-page .sf10-attendance tbody th { white-space:nowrap; }
 .sf10-record > .sf10-field { max-width:58%; font-size:7.5pt; padding-left:2pt; }
 .sf10-record > .sf10-field b { flex-basis:47%; }
-.sf10-transfer { margin-top:9pt; font-size:8.5pt; }
+.sf10-transfer { margin-top:7pt; font-size:8.5pt; }
 .sf10-transfer-details, .sf10-transfer-remarks { margin-left:16.2%; }
-.sf10-transfer-details .sf10-field, .sf10-transfer-remarks .sf10-field { min-height:13.5pt; }
+.sf10-transfer-details .sf10-field, .sf10-transfer-remarks .sf10-field { min-height:12pt; }
 .sf10-transfer-details .sf10-field b { flex-basis:38.8%; text-align:right; margin-right:3pt; }
 .sf10-transfer-details .sf10-field b:empty, .sf10-transfer-remarks .sf10-field b:empty { display:block; }
 .sf10-transfer-remarks .sf10-field b { flex-basis:11%; }
-.sf10-signatures { display:grid; grid-template-columns:37% 36%; justify-content:space-between; margin-top:14pt; }
+.sf10-signatures { display:grid; grid-template-columns:37% 36%; justify-content:space-between; margin-top:11pt; }
 .sf10-signatures .sf10-field { flex-direction:column-reverse; align-items:stretch; text-align:center; gap:2pt; }
 .sf10-signatures .sf10-field span { min-height:11pt; font-weight:700; }
 .col { display:flex; flex-direction:column; min-width:0; }
@@ -669,7 +670,7 @@ tr.grp td { background:var(--soft); font-weight:700; }
 
 /* ---------- print ---------- */
 @page { size: 11in 8.5in; margin: 0; }
-@page sf10 { size: 8.5in 14in; margin: 0; }
+@page sf10 { size: letter portrait; margin: 0; }
 @media print {
   html, body { background:#fff; }
   .no-print { display:none !important; }

@@ -786,7 +786,7 @@
   let userZoom = null; // null = fit whole page; otherwise a scale (1 = 100%)
   const zoomRange = $('zoomRange'), zoomValue = $('zoomValue');
   function fitScale() {
-    const [width, height] = selectedFormat() === sf10Format ? [816, 1344] : [1056, 816];
+    const [width, height] = selectedFormat() === sf10Format ? [816, 1056] : [1056, 816];
     return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * 2), Math.max(1, preview.clientHeight - 32) / height);
   }
   function fitPreview() {
