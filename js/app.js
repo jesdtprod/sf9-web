@@ -32,7 +32,7 @@
       }));
     } catch (e) { /* The workspace still works when storage is unavailable. */ }
   }
-  let signatories = null, customSignatories = false;
+  let signatories = {};
   const attendanceMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const defaultQuarterRanges = () => [[5, 7], [8, 9], [10, 0], [1, 2]];
   let quarterRanges = defaultQuarterRanges();
@@ -158,10 +158,7 @@
         view: $('selCardView').value, student: $('selStudent').value
       };
       model = { ...nextModel, format };
-      if (!customSignatories) {
-        signatories = { principal: model.principal || '', adviser: model.adviser || '' };
-        fillSignatories();
-      }
+      fillSignatories();
       formatSelect.value = model.format;
       fillStudents();
       updateNavigation();
@@ -641,7 +638,7 @@
       Array.from({ length: 4 }, (_, i) => line(i === 0 ? 'A Copy Of This Record Was Sent To :' : '', t.destination[i])).join('') +
       line('Date :', t.date) + line('Remarks :', t.remarks) +
       line('', t.additionalRemarks) + '</div><div class="sf10-signatures">' +
-      line('Registrar', t.registrar) + line('Principal', card.principal) + '</div></section>';
+      line('Registrar', card.registrar ?? t.registrar) + line('Principal', card.principal) + '</div></section>';
     return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
       header + personal + card.records.slice(0, 2).map(record).join('') +
       '</section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back">' +
@@ -660,9 +657,16 @@
     return '<div class="card-spread"><div class="' + viewClass + '">' + frontPage(c) + '</div><div class="' + viewClass + '">' + backPage(c) + '</div></div>';
   }
 
+  const secondarySignatoryRole = () => model?.mode === sf10Format ? 'registrar' : 'adviser';
   function fillSignatories() {
-    $('principalName').value = signatories ? signatories.principal : '';
-    $('adviserName').value = signatories ? signatories.adviser : '';
+    const role = secondarySignatoryRole();
+    const isRegistrar = role === 'registrar';
+    const secondary = $('adviserName');
+    const workbookName = isRegistrar ? model?.card?.transfer.registrar : model?.adviser;
+    $('secondarySignatoryLabel').textContent = isRegistrar ? 'Registrar' : 'Class Adviser';
+    secondary.placeholder = isRegistrar ? 'Enter registrar name' : 'Enter class adviser name';
+    secondary.value = signatories[role] ?? workbookName ?? '';
+    $('principalName').value = signatories.principal ?? model?.principal ?? '';
   }
   function showSignatories(show) {
     $('signatureSettings').hidden = !show;
@@ -676,8 +680,10 @@
   $('signatureSettings').addEventListener('click', e => { if (e.target === $('signatureSettings')) showSignatories(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('signatureSettings').hidden) showSignatories(false); });
   const editSignatories = () => {
-    signatories = { principal: $('principalName').value.trim(), adviser: $('adviserName').value.trim() };
-    customSignatories = true;
+    signatories = {
+      ...signatories, principal: $('principalName').value.trim(),
+      [secondarySignatoryRole()]: $('adviserName').value.trim()
+    };
     try { localStorage.setItem('ecard:signatories:' + schoolId, JSON.stringify(signatories)); }
     catch (e) { status('Names updated for this visit, but browser storage is unavailable.', true); }
     renderOne();
@@ -708,6 +714,7 @@
     ++loadGeneration;
     schoolId = id;
     cfg.schoolId = id;
+    model = null; handle = null; visible = [];
     pendingWorkspace = savedWorkspace;
     quarterRanges = defaultQuarterRanges();
     semesterRanges = defaultSemesterRanges();
@@ -722,13 +729,11 @@
         Array.isArray(range) && range.length === 2 && range.every(month => Number.isInteger(month) && month >= 0 && month < 12))) quarterRanges = savedRanges;
     } catch (e) { /* Use default attendance ranges if storage is unavailable. */ }
     fillAttendanceSettings();
-    signatories = null;
-    customSignatories = false;
+    signatories = {};
     try {
       const saved = JSON.parse(localStorage.getItem('ecard:signatories:' + id));
-      if (saved && typeof saved.principal === 'string' && typeof saved.adviser === 'string') {
-        signatories = saved;
-        customSignatories = true;
+      for (const role of ['principal', 'adviser', 'registrar']) {
+        if (typeof saved?.[role] === 'string') signatories[role] = saved[role];
       }
     } catch (e) { /* Names remain editable when browser storage is unavailable. */ }
     fillSignatories();
@@ -736,7 +741,6 @@
     $('btnSignatories').setAttribute('aria-expanded', 'false');
     Object.assign(cfg.school, cfg.templates[id]);
     updateSchoolFormats();
-    model = null; handle = null; visible = [];
     $('selStudent').innerHTML = '';
     $('btnReload').hidden = true;
     $('status').textContent = 'No file loaded. Open your E-CARD workbook to get started.';

@@ -488,6 +488,9 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SF-10.xlsx', arrayBuffer: async () => sf10Bytes }], value: '' } });
   assert.equal(get('selFormat').value, 'sf10');
   assert.equal(get('cardViewField').hidden, true);
+  assert.equal(get('secondarySignatoryLabel').textContent, 'Registrar');
+  assert.equal(get('adviserName').placeholder, 'Enter registrar name');
+  assert.equal(get('adviserName').value, 'Test Registrar');
   const [sf10Front, sf10Back] = get('cards').innerHTML.split('class="page sf10-page sf10-back"');
   assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average :<\/b> <strong>84.*>21<.*>20<.*>200<.*Grade 8/);
   assert.match(sf10Front, /SF 10-JHS.*assets\/deped\.png.*assets\/ndupi\.png/);
@@ -496,6 +499,12 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnPrint').onclick();
   get('btnPrintAll').onclick();
   assert.equal(printed, previousPrints + 2);
+  get('btnSignatories').onclick();
+  get('adviserName').value = 'Edited SF-10 Registrar';
+  get('adviserName').oninput();
+  assert.match(get('cards').innerHTML, /<b>Registrar<\/b><span>Edited SF-10 Registrar<\/span>/);
+  get('btnCloseSignatories').onclick();
+  assert.equal(JSON.parse(names.get('ecard:signatories:ndupi')).registrar, 'Edited SF-10 Registrar');
 
   const revisedSf10 = { SheetNames: ['Front', 'Back'], Sheets: {
     Front: makeSf10Sheet('B2:Y64', {
@@ -569,6 +578,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SF-10 ROSTER.xlsx', arrayBuffer: async () => rosterBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'sf10');
   assert.match(get('status').textContent, /2 learner records/);
+  assert.equal(get('adviserName').value, 'Edited SF-10 Registrar');
   assert.match(get('selStudent').innerHTML, /First Learner.*Second Learner/);
   const firstHtml = get('cards').innerHTML;
   assert.match(firstHtml, /First Learner.*2014.*November.*100000000001.*Test Elementary.*01234/);
@@ -587,6 +597,25 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.doesNotMatch(get('cards').innerHTML, /First Learner|>21</);
   get('btnPrintAll').onclick();
   assert.equal((get('cards').innerHTML.match(/aria-label="SF-10 front"/g) || []).length, 2);
+  assert.equal((get('cards').innerHTML.match(/<b>Registrar<\/b><span>Edited SF-10 Registrar<\/span>/g) || []).length, 2);
+
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G11.xlsx', arrayBuffer: async () => bytes }], value: '' } });
+  assert.equal(get('secondarySignatoryLabel').textContent, 'Class Adviser');
+  assert.equal(get('adviserName').value, 'TEST ONLY ADVISER');
+  get('adviserName').value = 'Edited SF-9 Adviser';
+  get('adviserName').oninput();
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY SF-10.xlsx', arrayBuffer: async () => sf10Bytes }], value: '' } });
+  assert.equal(get('adviserName').value, 'Edited SF-10 Registrar');
+  get('adviserName').value = '';
+  get('adviserName').oninput();
+  assert.match(get('cards').innerHTML, /<b>Registrar<\/b><span><\/span>/);
+  assert.equal(JSON.parse(names.get('ecard:signatories:ndupi')).adviser, 'Edited SF-9 Adviser');
+  get('btnChangeSchool').onclick();
+  get('chooseNdupi').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(get('secondarySignatoryLabel').textContent, 'Registrar');
+  assert.equal(get('adviserName').value, '');
+  assert.match(get('cards').innerHTML, /<b>Registrar<\/b><span><\/span>/);
 
   get('btnChangeSchool').onclick();
   get('chooseNdp').onclick();
