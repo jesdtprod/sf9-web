@@ -489,12 +489,32 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.equal(get('selFormat').value, 'sf10');
   assert.equal(get('cardViewField').hidden, true);
   const [sf10Front, sf10Back] = get('cards').innerHTML.split('class="page sf10-page sf10-back"');
-  assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average<\/b> 84.*21 : 20.*200.*Grade 8/);
+  assert.match(sf10Front, /Test Learner.*2009.*000000123456.*Grade 7.*2024 - 2025.*Filipino.*82.*83.*84.*85.*84.*Passed.*General Average <strong>84.*>21<.*>20<.*>200<.*Grade 8/);
   assert.match(sf10Back, /Test Learner.*Grade 9.*Grade 10.*English.*>91<.*Test Registrar.*Test Principal/);
   const previousPrints = printed;
   get('btnPrint').onclick();
   get('btnPrintAll').onclick();
   assert.equal(printed, previousPrints + 2);
+
+  const revisedSf10 = { SheetNames: ['Front', 'Back'], Sheets: {
+    Front: makeSf10Sheet('B2:Y64', {
+      B6: 'for Junior High School (SF10-JHS)', C8: 'Revised Learner', P8: 'Year: 2010', U11: '000000123457',
+      V16: 'Grade 7', V41: 'Grade 8', B21: 'Filipino', G21: 81, J21: 82, M21: 83, P21: 84, S21: 83, V21: 'Passed',
+      D37: 19, E37: 21, V37: 40
+    }),
+    Back: makeSf10Sheet('B2:Y64', {
+      V4: 'Grade 9', V29: 'Grade 10', B34: 'English', G34: 89, J34: 90, M34: 91, P34: 90, V34: 'Passed',
+      M55: 'Test destination', M58: 'Last address line', M59: 'December 1', F61: 'Additional remarks', B63: 'Registrar Name', Q63: 'Principal Name'
+    })
+  } };
+  const revised = E.parse(X, revisedSf10, { ...cfg, schoolId: 'ndupi' }).card;
+  assert.equal(revised.student.name, 'Revised Learner');
+  assert.deepEqual(revised.records[0].subjects[0].grades, ['81', '82', '83', '84', '83', 'Passed']);
+  assert.deepEqual(revised.records[3].subjects[0].grades, ['89', '90', '91', '90', 'Passed']);
+  assert.deepEqual(revised.records[0].days.slice(0, 2), ['19', '21']);
+  assert.equal(revised.transfer.destination[3], 'Last address line');
+  assert.equal(revised.transfer.additionalRemarks, 'Additional remarks');
+  assert.equal(revised.principal, 'Principal Name');
 
   const rosterHeaders = ['LRN NO.', 'NAME', 'DATE OF BIRTH', 'PLACE OF BIRTH', 'SEX', 'PARENTS/GUARDIAN',
     'OCCUPATION', 'ADDRESS', 'GRADE LEVEL', 'NAME OF SCHOOL', 'SCHOOL ID', 'SCHOOL ADDRESS',
@@ -523,15 +543,19 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.match(get('selStudent').innerHTML, /First Learner.*Second Learner/);
   const firstHtml = get('cards').innerHTML;
   assert.match(firstHtml, /First Learner.*2014.*November.*100000000001.*Test Elementary.*01234/);
-  assert.match(firstHtml, /Filipino<\/th><td class="c">80<\/td><td class="c">81<\/td><td class="c">84<\/td><td class="c">82<\/td><td class="c">PASSED/);
-  assert.match(firstHtml, /Science<\/th><td class="c">77<\/td><td class="c"><\/td><td class="c">79<\/td><td class="c"><\/td><td class="c"><\/td>/);
-  assert.match(firstHtml, /General Average<\/b> 80.*21 : 19.*20 : 0.*Total no. of days in school to date<\/b><span>40/);
-  assert.match(firstHtml, /Grade 10.*Math.*>71<.*FAILED/);
-  assert.doesNotMatch(firstHtml, /Observed Values|Core Values|scope="col">4</);
+  const cellsFor = (html, label) => Array.from(html.match(new RegExp(label + '</th>(.*?)</tr>'))[1]
+    .matchAll(/<td class="sf10-ruled"><span>(.*?)<\/span><\/td>/g), match => match[1]);
+  assert.deepEqual(cellsFor(firstHtml, 'Filipino'), ['80', '81', '84', '', '82', 'PASSED']);
+  assert.deepEqual(cellsFor(firstHtml, 'Science &amp; Technology'), ['77', '', '79', '', '', '']);
+  assert.match(firstHtml, /General Average <strong>80.*>Jun<.*>July<.*>21<.*>19<.*>20<.*>0<.*Total no. of days in school to date<\/b><span>40/);
+  const gradeTen = firstHtml.split('aria-label="Grade 10"')[1];
+  assert.deepEqual(cellsFor(gradeTen, 'Mathematics'), ['70', '71', '72', '71', 'FAILED']);
+  assert.doesNotMatch(gradeTen, /scope="col">4</);
+  assert.doesNotMatch(firstHtml, /Observed Values|Core Values/);
   get('selStudent').value = '1';
   get('selStudent').onchange();
   assert.match(get('cards').innerHTML, /Second Learner.*Filipino.*>90<.*>94<.*>92<.*PASSED/);
-  assert.doesNotMatch(get('cards').innerHTML, /First Learner|21 : 19/);
+  assert.doesNotMatch(get('cards').innerHTML, /First Learner|>21</);
   get('btnPrintAll').onclick();
   assert.equal((get('cards').innerHTML.match(/aria-label="SF-10 front"/g) || []).length, 2);
 

@@ -300,13 +300,9 @@
           const col = monthColumn(month);
           return col < 0 ? '' : sf10Value(attendanceRow, col + offset);
         });
-        const pairs = counts.filter((_, i) => i % 2 === 0).map((first, i) => {
-          const second = counts[i * 2 + 1];
-          return first || second ? first + ' : ' + second : '';
-        });
         const totalColumn = headers.findIndex(value => key(value) === 'TOTAL');
         const total = totalColumn < 0 ? '' : sf10Value(attendanceRow, totalColumn + offset);
-        return [...pairs, total];
+        return [...counts, total];
       };
       const cumulativeDays = sf10Value(attendanceRow, subheaders.findIndex(value => /\bDAYS IN SCHOOL TO DATE\b/.test(key(value))));
       return {
@@ -319,9 +315,14 @@
 
   function readSf10(wb) {
     const front = wb.Sheets.Front, back = wb.Sheets.Back;
-    if (!front || !back || !/\bSF\s*-?\s*10\b/i.test(norm(front.B6?.v)) ||
-      ![[front, 17, 7], [front, 43, 8], [back, 4, 9], [back, 32, 10]].every(
-        ([sheet, row, grade]) => new RegExp('^Grade\\s+' + grade + '$', 'i').test(norm(sheet['M' + row]?.v)))) return null;
+    if (!front || !back || !/\bSF\s*-?\s*10\b/i.test(norm(front.B6?.v))) return null;
+    const revised = /^Grade\s+7$/i.test(norm(front.V16?.v));
+    const blocks = revised
+      ? [[front, 16, 21, 35, 36], [front, 41, 46, 60, 61], [back, 4, 9, 23, 24], [back, 29, 34, 48, 49]]
+      : [[front, 17, 22, 36, 37], [front, 43, 47, 63, 65], [back, 4, 9, 25, 27], [back, 32, 36, 53, 55]];
+    const gradeColumn = revised ? 'V' : 'M';
+    if (!blocks.every(([sheet, row], i) =>
+      new RegExp('^Grade\\s+' + sf10Grades[i] + '$', 'i').test(norm(sheet[gradeColumn + row]?.v)))) return null;
 
     const saved = (sheet, address) => {
       const cell = sheet[address];
@@ -330,8 +331,20 @@
     };
     const field = (sheet, address, label) => saved(sheet, address).replace(label, '').trim();
     const frontValue = address => saved(front, address);
-    const student = { name: frontValue('C9') || saved(back, 'D2'), lrn: frontValue('O12') };
-    const personal = {
+    const student = {
+      name: frontValue(revised ? 'C8' : 'C9') || saved(back, revised ? 'C2' : 'D2'),
+      lrn: frontValue(revised ? 'U11' : 'O12')
+    };
+    const personal = revised ? {
+      birthYear: field(front, 'P8', /^year\s*:\s*/i) || frontValue('Q8'),
+      birthMonth: frontValue('U8') || field(front, 'S8', /^month\s*:\s*/i),
+      birthDay: frontValue('Y8') || field(front, 'X8', /^day\s*:\s*/i),
+      birthplace: frontValue('D9'), sex: frontValue('U9'),
+      guardian: frontValue('D10'), occupation: frontValue('U10'),
+      address: frontValue('D11'), elementary: frontValue('F12'),
+      schoolId: frontValue('U12'), schoolAddress: frontValue('D13'),
+      elementaryYears: frontValue('J14'), elementaryAverage: frontValue('V14')
+    } : {
       birthYear: field(front, 'L9', /^year\s*:\s*/i),
       birthMonth: frontValue('O9') || field(front, 'N9', /^month\s*:\s*/i),
       birthDay: frontValue('S9') || field(front, 'R9', /^day\s*:\s*/i),
@@ -341,31 +354,37 @@
       schoolId: frontValue('O13'), schoolAddress: frontValue('D14'),
       elementaryYears: frontValue('H15'), elementaryAverage: frontValue('P15')
     };
-    const records = [
-      [front, 17, 22, 36, 37], [front, 43, 47, 63, 65],
-      [back, 4, 9, 25, 27], [back, 32, 36, 53, 55]
-    ].map(([sheet, header, first, last, attendance]) => {
+    const records = blocks.map(([sheet, header, first, last, attendance], i) => {
       const read = address => saved(sheet, address);
       const rowValues = (row, cols) => Array.from(cols, col => read(col + row));
+      const gradeCols = revised ? (i === 3 ? 'GJMPV' : 'GJMPSV') : 'FHJLNP';
+      const months = revised ? 'DEGHJKMNPQSTV' : 'DFHJLNP';
       const subjects = [];
       for (let row = first; row < last; row++) {
         const name = read('B' + row);
-        if (name) subjects.push({ name, grades: rowValues(row, 'FHJLNP') });
+        if (name) subjects.push({ name, grades: rowValues(row, gradeCols) });
       }
-      const schoolYear = rowValues(header + 1, 'PQR').filter(Boolean).join(' - ');
+      const schoolYear = rowValues(header + 1, revised ? 'VWX' : 'PQR').filter(Boolean).join(' - ');
+      const averageValue = read((revised ? 'V' : 'R') + last);
+      const hasAverageRemark = revised && /^(?:passed|failed)$/i.test(averageValue);
       return {
-        grade: read('M' + header).replace(/\s+/g, ' '), classification: read('E' + header),
-        school: read('F' + (header + 1)), schoolYear,
-        subjects, averages: rowValues(last, 'FHJL'), generalAverage: read('R' + last),
-        days: rowValues(attendance + 1, 'DFHJLNP'), present: rowValues(attendance + 2, 'DFHJLNP'),
-        years: read('F' + (attendance + 3))
+        grade: 'Grade ' + sf10Grades[i], classification: read((revised ? 'D' : 'E') + header),
+        school: read((revised ? 'G' : 'F') + (header + 1)), schoolYear,
+        subjects, averages: rowValues(last, revised ? 'GJM' : 'FHJL'),
+        generalAverage: hasAverageRemark ? '' : averageValue, averageRemark: hasAverageRemark ? averageValue : '',
+        days: rowValues(attendance + 1, months), present: rowValues(attendance + 2, months),
+        years: read((revised ? 'G' : 'F') + (attendance + 3))
       };
     });
-    const transfer = {
+    const transfer = revised ? {
+      destination: [55, 56, 57, 58].map(row => saved(back, 'M' + row)),
+      date: saved(back, 'M59'), remarks: saved(back, 'F60'), additionalRemarks: saved(back, 'F61'),
+      registrar: saved(back, 'B63')
+    } : {
       destination: [62, 63, 64].map(row => Array.from('JKLMNOP', col => saved(back, col + row)).filter(Boolean).join(' ')),
       date: saved(back, 'J65'), remarks: saved(back, 'F66'), registrar: saved(back, 'L69')
     };
-    const principal = saved(back, 'Y65');
+    const principal = saved(back, revised ? 'Q63' : 'Y65');
     const card = { mode: 'sf10', student, personal, records, transfer, principal };
     return { mode: card.mode, students: [student], principal, card };
   }

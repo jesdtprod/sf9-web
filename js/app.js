@@ -571,18 +571,51 @@
     const p = card.personal;
     const line = (label, value) => '<div class="sf10-field"><b>' + esc(label) + '</b><span>' + esc(value) + '</span></div>';
     const fields = (...items) => '<div class="sf10-fields">' + items.map(([label, value]) => line(label, value)).join('') + '</div>';
-    const months = ['Jun / Jul', 'Aug / Sep', 'Oct / Nov', 'Dec / Jan', 'Feb / Mar', 'Apr / May', 'Total'];
+    const months = ['Jun', 'July', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Total'];
+    const subjectOrder = [
+      ['Ch. Form./Religion', 'Ch. From./Religion'], ['Filipino'], ['English'], ['Mathematics', 'Math'],
+      ['Science & Technology', 'Science', 'Science & Technolgy'], ['MAKABAYAN'], ['*Aral. Panlipunan', 'Araling Panlipunan'],
+      ['*TLE/Computer'], ['*MAPEH'], ['Music & Arts'], ['P.E. & Health'], ['Homeroom'], ['Conduct'], ['Rank']
+    ];
+    const subjectKey = name => E.key(name).replace(/[^A-Z0-9]/g, '');
+    const monthlyValues = values => values.length === months.length ? values :
+      [...values.slice(0, -1).flatMap(pair => {
+        const [first, second] = String(pair ?? '').split(':');
+        return [first.trim(), (second ?? '').trim()];
+      }), values.at(-1)];
+    const ruled = value => '<td class="sf10-ruled"><span>' + esc(value) + '</span></td>';
     const record = r => {
-      const labels = [...r.averages.map((_, i) => i + 1), 'Final Rating', 'Remarks'];
-      const grades = r.subjects.map(({ name, grades }) => '<tr><th scope="row">' + esc(name) + '</th>' + grades.map(grade => cell(grade)).join('') + '</tr>').join('');
-      const attendance = (label, values) => '<tr><th scope="row">' + label + '</th>' + values.map(value => cell(value)).join('') + '</tr>';
+      const hasFourth = r.grade !== 'Grade 10' || !!r.averages[3] || r.subjects.some(s => s.grades.length === 6 && s.grades[3] !== '');
+      const periods = hasFourth ? [1, 2, 3, 4] : [1, 2, 3];
+      const remaining = r.subjects.slice();
+      const subjects = subjectOrder.map(([name, ...aliases]) => {
+        const keys = [name, ...aliases].map(subjectKey);
+        const index = remaining.findIndex(subject => keys.includes(subjectKey(subject.name)));
+        return { name, grades: index < 0 ? [] : remaining.splice(index, 1)[0].grades };
+      });
+      subjects.splice(subjects.findIndex(subject => subject.name === 'Homeroom'), 0, ...remaining);
+      const grades = subjects.map(({ name, grades }) => {
+        const marks = grades.slice(0, -2);
+        const finals = grades.slice(-2);
+        const style = name === 'Music & Arts' || name === 'P.E. & Health' ? ' class="sf10-component"' : '';
+        return '<tr' + style + '><th scope="row">' + esc(name) + '</th>' +
+          periods.map((_, j) => ruled(marks[j])).join('') + ruled(finals[0]) + ruled(finals[1]) + '</tr>';
+      }).join('');
+      const attendance = (label, values) => '<tr><th scope="row">' + label + '</th>' +
+        monthlyValues(values).map(value => cell(value)).join('') + '</tr>';
+      const averages = [0, 1, 2].map(i => ruled(r.averages[i])).join('');
       return '<section class="sf10-record" aria-label="' + esc(r.grade) + '">' +
-        fields(['Classified as', r.classification], ['', r.grade]) +
-        fields(['School', r.school], ['School Year', r.schoolYear]) +
-        '<table class="sf10-grades"><colgroup><col><col span="' + r.averages.length + '"><col><col></colgroup><thead><tr><th scope="col">Subjects</th>' +
-          labels.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' + grades + '</tbody>' +
-          '<tfoot><tr><th scope="row">Average</th>' + r.averages.map(grade => cell(grade)).join('') +
-          '<td colspan="2"><b>General Average</b> ' + esc(r.generalAverage) + '</td></tr></tfoot></table>' +
+        '<div class="sf10-record-head"><div class="sf10-classification"><b>Classified as :</b><span>' + esc(r.classification) + '</span><strong>' + esc(r.grade) + '</strong></div>' +
+        '<div class="sf10-school"><b>School :</b><strong>' + esc(r.school) + '</strong><span>School Year :</span>' +
+          '<span class="sf10-school-year">' + (r.schoolYear ? esc(r.schoolYear) : '<span></span>-<span></span>') + '</span></div></div>' +
+        '<table class="sf10-grades' + (hasFourth ? '' : ' sf10-three-periods') + '"><colgroup><col><col span="' + periods.length + '"><col><col></colgroup>' +
+          '<thead><tr><th scope="col">Subjects</th>' + periods.map(period => '<th scope="col">' + period + '</th>').join('') +
+          '<th scope="col">Final Rating</th><th scope="col">Remarks</th></tr></thead><tbody>' + grades + '</tbody>' +
+          '<tfoot><tr><th scope="row">Average</th>' + averages +
+          '<td class="sf10-general-average" colspan="' + (hasFourth ? 2 : 1) + '">' +
+          (r.averages[3] ? '<span>' + esc(r.averages[3]) + '</span> ' : '') + 'General Average' +
+          (r.generalAverage === '' || r.generalAverage == null ? '' : ' <strong>' + esc(r.generalAverage) + '</strong>') + '</td>' +
+          ruled(r.averageRemark) + '</tr></tfoot></table>' +
         '<table class="sf10-attendance"><thead><tr><td></td>' +
           months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +
           attendance('Total Days of School', r.days) + attendance('Total Days Present', r.present) + '</tbody></table>' +
@@ -593,7 +626,8 @@
       '<div><strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>' + esc(cfg.school.address) + '</div>' +
       '<h2>Secondary Student&#39;s Permanent Record</h2><div>for Junior High School (SF10-JHS)</div></div></header>';
     const personal = '<section class="sf10-personal" aria-label="Learner information">' +
-      fields(['Name', card.student.name], ['Date of Birth', ''], ['Year', p.birthYear], ['Month', p.birthMonth], ['Day', p.birthDay]) +
+      '<div class="sf10-fields sf10-identity">' + line('Name:', card.student.name) + '<div class="sf10-birth-date">Date of Birth:' +
+      line('Year :', p.birthYear) + line('Month:', p.birthMonth) + line('Day:', p.birthDay) + '</div></div>' +
       fields(['Place of Birth', p.birthplace], ['Sex', p.sex]) +
       fields(['Parents/Guardian', p.guardian], ['Occupation', p.occupation]) +
       fields(['Address', p.address], ['LRN', card.student.lrn]) +
@@ -602,14 +636,15 @@
       fields(['Number of Years to Finish Elementary', p.elementaryYears], ['Average', p.elementaryAverage]) +
       '</section>';
     const t = card.transfer;
-    const transfer = '<section class="sf10-transfer" aria-label="Record transfer">' +
-      t.destination.map((value, i) => line(i === 0 ? 'A copy of this record was sent to' : '', value)).join('') +
-      line('Date', t.date) + line('Remarks', t.remarks) + '<div class="sf10-signatures">' +
+    const transfer = '<section class="sf10-transfer" aria-label="Record transfer"><div class="sf10-transfer-details">' +
+      Array.from({ length: 4 }, (_, i) => line(i === 0 ? 'A Copy Of This Record Was Sent To :' : '', t.destination[i])).join('') +
+      line('Date :', t.date) + '</div><div class="sf10-transfer-remarks">' + line('Remarks :', t.remarks) +
+      line('', t.additionalRemarks) + '</div><div class="sf10-signatures">' +
       line('Registrar', t.registrar) + line('Principal', card.principal) + '</div></section>';
     return '<div class="card-spread"><div class="page-view"><section class="page sf10-page sf10-front" aria-label="SF-10 front">' +
       header + personal + card.records.slice(0, 2).map(record).join('') +
       '</section></div><div class="page-view"><section class="page sf10-page sf10-back" aria-label="SF-10 back">' +
-      line('Name', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
+      line('Name:', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</section></div></div>';
   }
 
   function cardHtml(card) {
