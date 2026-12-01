@@ -735,14 +735,13 @@
     const { student } = card;
     const format = pace ? paceFormat : grade1Format;
     const attendance = Object.fromEntries(card.attendance.flatMap(({ days, present, absent }, i) =>
-      [['P' + (21 + i), days], ['R' + (21 + i), present], ['T' + (21 + i), absent]]));
+      [['P' + (22 + i), days], ['R' + (22 + i), present], ['T' + (22 + i), absent]]));
     const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
-      { ...card.frontEntries, ...attendance, D11: student.name, O11: student.lrn, D12: student.section,
-        I12: student.teacher, O12: student.birthdate, G13: student.beginningAge?.[0],
-        J13: student.beginningAge?.[1], Q13: student.endAge?.[0], T13: student.endAge?.[1],
-        O64: card.frontEntries.N64, P65: card.frontEntries.O65,
-        M68: signatories.adviser ?? (card.adviser || student.teacher), M71: card.principal,
-        M78: signatories.principal ?? (card.frontEntries.M78 || card.principal) };
+      { ...card.frontEntries, ...attendance, D12: student.name, O12: student.lrn, D13: student.section,
+        I13: student.teacher, O13: student.birthdate, G14: student.beginningAge?.[0],
+        J14: student.beginningAge?.[1], Q14: student.endAge?.[0], U14: student.endAge?.[1],
+        M69: signatories.adviser ?? (card.adviser || student.teacher), M72: card.principal,
+        M79: signatories.principal ?? (card.frontEntries.M79 || card.principal) };
     const { rows, widths, firstRow = 1 } = pace ? layout.pace : layout.front;
     const ranges = pace ? [[0, 75], [75, 144], [144, 212], [212, 266]] : [[0, rows.length]];
     const pages = ranges.map(([start, end]) =>
@@ -758,7 +757,7 @@
       '<strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>Mabolo St., Parang, Maguindanao Del Norte</div>' +
       '<div>' + esc(cfg.school.recognition) + '</div><strong>ELEMENTARY DEPARTMENT</strong></div>' +
       '<img src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal"></div>' +
-      '<h2>LEARNERS&#39;S PERFORMANCE REPORT</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>';
+      '<h2>LEARNER&#39;S PROGRESS REPORT CARD</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>';
     return pages.map((indices, page) => {
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
       const cells = indices.map((index, i) => rows[index].slice(1).map(([column, height, width, style, text]) => {

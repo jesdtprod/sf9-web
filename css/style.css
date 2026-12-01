@@ -455,7 +455,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .grade1-progress-header h2 { margin:9px 0 2px; font-size:14px; }
 .grade1-grid { display:grid; }
 .grade1-cell { align-content:center; padding:1px 3px; white-space:pre-line; overflow-wrap:anywhere; overflow:hidden; }
-.grade1-progress .grade1-cell { font-size:clamp(11pt, calc(var(--grade1-cell-size, 10pt) * 1.2), 13pt); line-height:1.03; }
+.grade1-progress .grade1-cell { font-size:clamp(11pt, var(--grade1-cell-size, 12pt), 13pt); line-height:1.03; }
 
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }

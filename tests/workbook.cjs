@@ -820,6 +820,26 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnPrintAll').onclick();
   assert.equal(printed, beforeGrade1Print + 1);
   assert.equal((get('cards').innerHTML.match(/class="page grade1-page/g) || []).length, 8);
+  const revisedFront = X.utils.aoa_to_sheet([["LEARNER'S PROGRESS REPORT CARD", null]], { origin: 'C9' });
+  X.utils.sheet_add_aoa(revisedFront, [['2027-2028']], { origin: 'L10' });
+  X.utils.sheet_add_aoa(revisedFront, [['First Grade Learner']], { origin: 'D12' });
+  X.utils.sheet_add_aoa(revisedFront, [['100000000001']], { origin: 'O12' });
+  X.utils.sheet_add_aoa(revisedFront, [['Revised progress note']], { origin: 'E20' });
+  X.utils.sheet_add_aoa(revisedFront, [[2]], { origin: 'O65' });
+  X.utils.sheet_add_aoa(revisedFront, [['Revised School Head']], { origin: 'M72' });
+  assert.equal(E.parse(X, { Sheets: { 'FRONT CARD': revisedFront } }, elementaryCfg).schoolYear, '2027-2028');
+  grade1Book.Sheets['FRONT CARD'] = revisedFront;
+  const revisedModel = E.parse(X, grade1Book, elementaryCfg);
+  assert.deepEqual(E.buildCard(revisedModel, revisedModel.students[0], elementaryCfg).frontEntries, {
+    E20: 'Revised progress note', O65: '2'
+  });
+  const revisedBytes = X.write(grade1Book, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY GRADE 1 REVISED.xlsx', arrayBuffer: async () => revisedBytes }], value: '' } });
+  get('selFormat').value = 'grade1';
+  get('selFormat').change();
+  get('selStudent').value = '0';
+  get('selStudent').onchange();
+  assert.match(get('cards').innerHTML, /LEARNER&#39;S PROGRESS REPORT CARD.*Revised progress note.*Admitted to Grade:<\/div><div[^>]*>2<\/div>.*Revised School Head/s);
   get('btnChangeSchool').onclick();
   get('chooseNds').onclick();
   assert.doesNotMatch(get('selFormat').innerHTML, /value="(?:elementary|grade1|pace-g1)"/);

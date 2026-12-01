@@ -530,7 +530,9 @@
     const attendanceName = findSheetName(wb, 'Attendance');
     const front = wb.Sheets[findSheetName(wb, 'Front Card')];
     const pace = wb.Sheets[findSheetName(wb, 'PACE - GRADE 1')];
-    const hasFront = key(front?.C8?.v) === "LEARNER'S PROGRESS REPORT CARD";
+    const progressTitle = "LEARNER'S PROGRESS REPORT CARD";
+    const revisedFront = key(front?.C9?.v) === progressTitle;
+    const hasFront = revisedFront || key(front?.C8?.v) === progressTitle;
     const hasPace = key(pace?.C1?.v).includes('PERFORMANCE AND COMPETENCY EVALUATION');
     if (!hasFront && !hasPace && (!wb.Sheets[studentName] ||
       Object.keys(wb.Sheets).some(name => name !== studentName && name !== attendanceName))) return null;
@@ -591,13 +593,14 @@
     }));
     attendanceCols.push(monthGroups.find(group => group.name === 'TOTAL')?.col ?? -1);
 
-    const formName = key(front?.D11?.v ?? pace?.I3?.v);
-    const formLrn = norm(front?.O11?.v ?? pace?.D3?.v);
+    const formName = key(front?.[revisedFront ? 'D12' : 'D11']?.v ?? pace?.I3?.v);
+    const formLrn = norm(front?.[revisedFront ? 'O12' : 'O11']?.v ?? pace?.D3?.v);
     const matches = students.filter(student => formName && key(student.name) === formName &&
       (!formLrn || student.attendanceLrn === formLrn));
     return { mode: 'grade1', students: students.length ? students : [{ name: '', lrn: '' }], attendance, attendanceCols,
-      formStudent: matches.length === 1 ? matches[0] : null, front, pace,
-      schoolYear: norm(front?.L9?.v), adviser: norm(front?.M68?.v), principal: norm(front?.M71?.v) };
+      formStudent: matches.length === 1 ? matches[0] : null, front, revisedFront, pace,
+      schoolYear: norm(front?.[revisedFront ? 'L10' : 'L9']?.v),
+      adviser: norm(front?.[revisedFront ? 'M69' : 'M68']?.v), principal: norm(front?.[revisedFront ? 'M72' : 'M71']?.v) };
   }
 
   function buildGrade1Card(model, student) {
@@ -614,8 +617,12 @@
 
     const frontEntries = {}, paceEntries = {};
     if (student === model.formStudent) {
-      for (const address of ['E19', 'E27', 'E39', 'E47', 'E59', 'E67', 'N64', 'O65', 'O76', 'R76', 'M78']) {
-        const cell = model.front?.[address];
+      const frontFields = [
+        ['E20', 'E19'], ['E28', 'E27'], ['E40', 'E39'], ['E48', 'E47'], ['E60', 'E59'], ['E68', 'E67'],
+        ['O65', 'N64'], ['P66', 'O65'], ['O77', 'O76'], ['R77', 'R76'], ['M79', 'M78']
+      ];
+      for (const [address, legacyAddress] of frontFields) {
+        const cell = model.front?.[model.revisedFront ? address : legacyAddress];
         if (cell?.v != null && cell.t !== 'e') frontEntries[address] = String(cell.w ?? cell.v).trim();
       }
       for (const [address, cell] of Object.entries(model.pace || {})) {
