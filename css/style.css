@@ -408,7 +408,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .elementary-descriptors th, .elementary-descriptors td { border:0; padding:1pt 4pt; }
 .elementary-descriptors th:first-child { width:30.6%; }
 .elementary-descriptors th:last-child { width:23.4%; }
-.elementary-attendance { table-layout:fixed; }
+.elementary-attendance { table-layout:fixed; margin-bottom:15pt; }
 .elementary-attendance th:first-child { width:13%; }
 .elementary-attendance th:last-child { width:13%; }
 .elementary-attendance th, .elementary-attendance td { padding-inline:1.5pt; }
@@ -416,7 +416,6 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .elementary-attendance thead tr { height:22.5pt; }
 .elementary-attendance tbody tr { height:30pt; }
 .elementary-attendance tbody th { font-size:10pt; text-align:left; padding-left:3pt; }
-.elementary-back-name { min-height:15pt; margin-bottom:15pt; text-align:center; }
 .elementary-comments { border:.6pt solid; }
 .elementary-comments div { height:45pt; }
 .elementary-comments div + div { border-top:.6pt solid; }

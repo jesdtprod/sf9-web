@@ -706,7 +706,6 @@
       card.months.map(month => '<th scope="col">' + esc(month.name) + '</th>').join('') + '</tr></thead><tbody>' +
       attendance.map(([label, field]) => '<tr><th scope="row">' + label + '</th>' +
         card.months.map(month => cell(month[field])).join('') + '</tr>').join('') + '</tbody></table>' +
-      '<div class="elementary-back-name">' + esc(student.name) + '</div>' +
       heading('TEACHER’S COMMENTS/REMARKS') +
       '<div class="elementary-comments" aria-label="Writing space for teacher comments"><div></div><div></div><div></div></div>' +
       '<section class="elementary-guardian">' + heading('PARENTS/GUARDIAN’S SIGNATURE') +
