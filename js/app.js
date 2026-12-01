@@ -689,7 +689,7 @@
       '<div class="elementary-details"><div>' + line('Name', student.name) + line('Age', card.age) + line('Sex', student.sex) + '</div>' +
       '<div>' + line('LRN', student.lrn) + line('Grade', student.grade) + line('Section', student.section) + '</div></div>' +
       '<div class="elementary-letter"><div>Dear Parents,</div>' +
-      '<p>This Performance Report shows the ability and progress your child has made in the different learning areas as well as his/her core values.</p>' +
+      '<p>This Performance Report shows the ability and progress your child has made in the different learning areas.</p>' +
       '<p>The school welcomes you should you desire to know more about your child’s progress.</p></div>' +
       heading('LEARNING PROGRESS AND ACHIEVEMENT') +
       '<table class="elementary-grades"><thead><tr><th rowspan="2" scope="col">Learning Areas</th>' +
