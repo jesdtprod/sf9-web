@@ -433,7 +433,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .elementary-cancellation { margin-top:13pt; }
 .elementary-cancellation .elementary-signature { margin:8pt auto 0; width:82%; }
 
-.page.grade1-page {
+.page.grade1-page, .page.kindergarten-page {
   page:elementary;
   display:flex;
   flex-direction:column;
@@ -445,8 +445,9 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
   font:10pt/1.15 "Bookman Old Style", "Book Antiqua", Palatino, serif;
   print-color-adjust:exact;
 }
-.grade1-page::after { content:none; }
+.grade1-page::after, .kindergarten-page::after { content:none; }
 .grade1-progress { justify-content:center; }
+.page.kindergarten-page { padding:24px; }
 .grade1-progress-header { flex-shrink:0; width:530px; padding-top:4px; text-align:center; font-size:12px; }
 .grade1-form-code { width:104px; line-height:16px; }
 .grade1-school-heading { display:grid; grid-template-columns:104px 1fr 104px; align-items:center; line-height:1.2; }
@@ -456,15 +457,21 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .grade1-progress-header h2 { margin:9px 0 2px; font-size:14px; }
 .grade1-grid { display:grid; }
 .grade1-cell { align-content:center; padding:1px 3px; white-space:pre-line; overflow-wrap:anywhere; overflow:hidden; }
-.pace-rule { z-index:1; pointer-events:none; }
-.pace-rule-horizontal { align-self:start; height:0; border-top:.8px solid #000; }
-.pace-rule-vertical { justify-self:start; width:0; border-left:.8px solid #000; }
-.pace-rule-horizontal.pace-rule-end { align-self:end; }
-.pace-rule-vertical.pace-rule-end { justify-self:end; }
+.worksheet-rule { z-index:1; pointer-events:none; }
+.worksheet-rule-horizontal { align-self:start; height:0; border-top:.8px solid #000; }
+.worksheet-rule-vertical { justify-self:start; width:0; border-left:.8px solid #000; }
+.worksheet-rule-horizontal.worksheet-rule-end { align-self:end; }
+.worksheet-rule-vertical.worksheet-rule-end { justify-self:end; }
 .grade1-progress .grade1-cell { font-size:clamp(11pt, var(--grade1-cell-size, 12pt), 13pt); line-height:1.03; }
-.grade1-ages { grid-area:3 / 2 / span 1 / -2; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding-inline:3px; font:12pt/1.03 "Bookman Old Style", "Book Antiqua", Palatino, serif; }
-.grade1-age-group { display:flex; align-items:baseline; gap:5px; white-space:nowrap; }
-.grade1-age-value { min-width:48px; min-height:1em; padding-inline:1px; border-bottom:.8px solid #000; }
+.report-ages { display:grid; grid-template-columns:1fr 1fr; align-items:center; padding-inline:3px; font-size:12pt; line-height:1.03; }
+.grade1-progress .report-ages { grid-area:3 / 2 / span 1 / -2; }
+.report-age-group { display:flex; align-items:baseline; gap:5px; white-space:nowrap; }
+.report-age-value { min-width:48px; min-height:1em; padding-inline:1px; border-bottom:.8px solid #000; }
+.kindergarten-front .report-ages { grid-area:13 / 1 / span 1 / -1; font-size:11pt; }
+.kindergarten-front .grade1-grid { position:relative; }
+.kindergarten-front img { position:absolute; top:28px; width:112px; height:112px; object-fit:contain; }
+.kindergarten-deped { left:305px; }
+.kindergarten-school { left:928px; }
 
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }

@@ -11,11 +11,12 @@
   const sf10Format = 'sf10';
   const sf10FormatName = 'SF-10 (JHS)';
   const elementaryFormat = 'elementary';
+  const kindergartenFormat = 'kindergarten';
   const grade1Format = 'grade1';
   const paceFormat = 'pace-g1';
   const grade1Formats = [grade1Format, paceFormat];
-  const schoolFormats = { ndp: [elementaryFormat, ...grade1Formats], ndupi: [upiFormat, sf10Format] };
-  const wholeCardFormat = format => format === sf10Format || format === elementaryFormat || grade1Formats.includes(format);
+  const schoolFormats = { ndp: [elementaryFormat, ...grade1Formats, kindergartenFormat], ndupi: [upiFormat, sf10Format] };
+  const wholeCardFormat = format => format === sf10Format || schoolFormats.ndp.includes(format);
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
@@ -105,13 +106,14 @@
   }
   const formatNames = {
     [elementaryFormat]: '3 Semester - G2-G6', [grade1Format]: '3 Semester G1', [paceFormat]: 'PACE-G1',
+    [kindergartenFormat]: '3 Semester Kindergarten',
     [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
     'terms-g11': '3 Semesters - G11', terms: '3 Semesters - G7-10', quarters: '4 Quarters - G12'
   };
   const formatName = mode => formatNames[mode];
   const loadedCount = () => model.mode === sf10Format ? model.students.length + (model.students.length === 1 ? ' learner record' : ' learner records') :
-    (model.card || [elementaryFormat, grade1Format].includes(model.mode)) && !model.students[0].name ? 'blank card template' :
-    model.students.length + ([elementaryFormat, grade1Format].includes(model.mode) && model.students.length === 1 ? ' student' : ' students');
+    (model.card || schoolFormats.ndp.includes(model.mode)) && !model.students[0].name ? 'blank card template' :
+    model.students.length + (schoolFormats.ndp.includes(model.mode) && model.students.length === 1 ? ' student' : ' students');
   function missingUpiAverageSheet() {
     return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
   }
@@ -125,6 +127,7 @@
   function showWorkbookPrompt(mismatch = false) {
     const prompt = selectedFormat() === sf10Format
       ? 'Open an SF-10 workbook with a Students sheet and Grade 7–10 Grades and Attendance sheets.'
+      : selectedFormat() === kindergartenFormat ? 'Open a Kindergarten workbook with Students and Attendance sheets.'
       : grade1Formats.includes(selectedFormat()) ? 'Open a Grade 1 workbook with a Students sheet to use the same learner roster in both Grade 1 formats.'
       : mismatch ? 'Open an Excel workbook to load its report card format automatically.'
       : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.';
@@ -163,7 +166,9 @@
     if (generation !== loadGeneration) return false;
     try {
       const wb = XLSX.read(buf, { type: 'array', cellDates: true });
-      const nextModel = E.parse(XLSX, wb, cfg);
+      const requestedFormat = /^kindergarten\b/i.test(label) ? kindergartenFormat :
+        /^grade[\s_-]*1\b/i.test(label) ? grade1Format : selectedFormat();
+      const nextModel = E.parse(XLSX, wb, cfg, requestedFormat);
       if (generation !== loadGeneration) return false;
       const format = nextModel.mode === grade1Format && grade1Formats.includes(selectedFormat())
         ? selectedFormat() : workbookFormat(nextModel);
@@ -731,7 +736,7 @@
   }
 
   const pacePageRules = [];
-  function paceGridRules(rows, columnCount, styles) {
+  function worksheetGridRules(rows, columnCount, styles) {
     const horizontal = new Map(), vertical = new Map();
     function addEdge(edges, track, first, span) {
       if (!edges.has(track)) edges.set(track, new Set());
@@ -755,14 +760,14 @@
       for (const [track, segments] of edges) {
         const anchor = Math.min(track, trackCount);
         const direction = isVertical ? 'vertical' : 'horizontal';
-        const endClass = track > trackCount ? ' pace-rule-end' : '';
+        const endClass = track > trackCount ? ' worksheet-rule-end' : '';
         for (const first of segments) {
           if (segments.has(first - 1)) continue;
           let end = first + 1;
           while (segments.has(end)) end++;
           const span = end - first;
           const area = isVertical ? [first, anchor, 'span ' + span, 'span 1'] : [anchor, first, 'span 1', 'span ' + span];
-          html += '<div aria-hidden="true" class="pace-rule pace-rule-' + direction + endClass +
+          html += '<div aria-hidden="true" class="worksheet-rule worksheet-rule-' + direction + endClass +
             '" style="grid-area:' + area.join('/') + '"></div>';
         }
       }
@@ -771,8 +776,56 @@
     return renderEdges(horizontal, rows.length, false) + renderEdges(vertical, columnCount, true);
   }
 
+  const withoutCellBorders = css => css.replace(/border-(?:top|bottom|left|right):[^;]+;?/g, '');
+  function worksheetCells(row, sheetRow, gridRow, styles, values) {
+    return row.slice(1).map(([column, height, width, style, text]) => {
+      const address = XLSX.utils.encode_cell({ r: sheetRow - 1, c: column });
+      return '<div class="grade1-cell" style="grid-area:' + gridRow + '/' + column + '/span ' + height + '/span ' + width +
+        ';' + styles[style] + '">' + esc(values[address] ?? text) + '</div>';
+    }).join('');
+  }
+
+  function learnerAges(student, label) {
+    const group = (period, [years, months] = []) => '<div class="report-age-group">' +
+      '<span>' + label + ' (' + period + ' of SY):</span><span>Years:</span>' +
+      '<span class="report-age-value">' + esc(years) + '</span><span>Months:</span>' +
+      '<span class="report-age-value">' + esc(months) + '</span></div>';
+    return '<div class="report-ages">' + group('Beginning', student.beginningAge) + group('End', student.endAge) + '</div>';
+  }
+
+  const kindergartenRules = {};
+  function kindergartenPages(card) {
+    const { student } = card;
+    const layout = window.ECARD_KINDERGARTEN_LAYOUT;
+    const styles = layout.styles.map(withoutCellBorders);
+    const front = { ...card.ratings, B8: 'School Year ' + card.schoolYear, C11: student.name,
+      I11: student.lrn, C12: student.section, I12: student.teacher };
+    const attendance = Object.fromEntries(card.attendance.flatMap(({ days, present, absent }, i) =>
+      [['N' + (7 + i), days], ['O' + (7 + i), present], ['P' + (7 + i), absent]]));
+    const back = { ...attendance, J50: card.principal, M50: signatories.adviser ?? (card.adviser || student.teacher),
+      K57: signatories.principal ?? (card.transferPrincipal || card.principal) };
+    const logos = '<img class="kindergarten-deped" src="assets/deped.png" alt="Department of Education seal">' +
+      '<img class="kindergarten-school" src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal">';
+    const side = (name, values) => {
+      const { rows, widths } = layout[name];
+      const width = widths.reduce((total, size) => total + size, 0);
+      const height = rows.reduce((total, row) => total + row[0], 0);
+      const scale = Math.min(768 / width, 1008 / height);
+      const rules = kindergartenRules[name] ??= worksheetGridRules(rows, widths.length, layout.styles);
+      const cells = rows.map((row, i) => name === 'front' && i === 12 ? learnerAges(student, 'Age of Child') :
+        worksheetCells(row, i + 1, i + 1, styles, values)).join('');
+      return '<div class="page-view"><section class="page kindergarten-page kindergarten-' + name +
+        '" aria-label="Kindergarten ' + name + '"><div class="grade1-grid" style="zoom:' + scale +
+        ';grid-template-columns:' + widths.map(value => value + 'px').join(' ') +
+        ';grid-template-rows:' + rows.map(row => row[0] + 'px').join(' ') + '">' +
+        cells + rules + (name === 'front' ? logos : '') + '</div></section></div>';
+    };
+    return '<div class="card-spread">' + side('front', front) + side('back', back) + '</div>';
+  }
+
   function grade1Pages(card, pace) {
     const layout = window.ECARD_GRADE1_LAYOUT;
+    const styles = layout.styles.map(pace ? withoutCellBorders : css => css.replace('font-size:', '--grade1-cell-size:'));
     const { student } = card;
     const format = pace ? paceFormat : grade1Format;
     const attendance = Object.fromEntries(card.attendance.flatMap(({ days, present, absent }, i) =>
@@ -798,25 +851,12 @@
       '<div>' + esc(cfg.school.recognition) + '</div><strong>ELEMENTARY DEPARTMENT</strong></div>' +
       '<img src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal"></div>' +
       '<h2>LEARNER&#39;S PROGRESS REPORT CARD</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>';
-    const ageGroup = (period, [years, months] = []) => '<div class="grade1-age-group">' +
-      '<span>Age of the Child (' + period + ' of SY):</span><span>Years:</span>' +
-      '<span class="grade1-age-value">' + esc(years) + '</span><span>Months:</span>' +
-      '<span class="grade1-age-value">' + esc(months) + '</span></div>';
-    const ages = pace ? '' : '<div class="grade1-ages">' +
-      ageGroup('Beginning', student.beginningAge) + ageGroup('End', student.endAge) + '</div>';
+    const ages = pace ? '' : learnerAges(student, 'Age of the Child');
     return pages.map((indices, page) => {
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
-      const rules = pace ? (pacePageRules[page] ??= paceGridRules(indices.map(index => rows[index]), widths.length, layout.styles)) : '';
-      const cells = indices.map((index, i) => {
-        if (ages && index + firstRow === 14) return ages;
-        return rows[index].slice(1).map(([column, height, width, style, text]) => {
-          const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
-          const cellStyle = pace ? layout.styles[style].replace(/border-(?:top|bottom|left|right):[^;]+;?/g, '') :
-            layout.styles[style].replace('font-size:', '--grade1-cell-size:');
-          return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
-            ';' + cellStyle + '">' + esc(values[address] ?? text) + '</div>';
-        }).join('');
-      }).join('');
+      const rules = pace ? (pacePageRules[page] ??= worksheetGridRules(indices.map(index => rows[index]), widths.length, layout.styles)) : '';
+      const cells = indices.map((index, i) => ages && index + firstRow === 14 ? ages :
+        worksheetCells(rows[index], index + firstRow, i + 1, styles, values)).join('');
       return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
         (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +
         '">' + header + '<div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
@@ -828,6 +868,7 @@
     card = { ...card, ...signatories };
     if (card.mode === sf10Format) return sf10Pages(card);
     if (card.mode === elementaryFormat) return elementaryPages(card);
+    if (card.mode === kindergartenFormat) return kindergartenPages(card);
     if (card.mode === grade1Format) return grade1Pages(card, selectedFormat() === paceFormat);
     const selectedView = $('selCardView').value;
     const quarter = { q1: 1, q2: 2, q3: 3, q4: 4 }[selectedView];
@@ -974,7 +1015,7 @@
   function fitScale() {
     const format = selectedFormat();
     const singlePage = grade1Formats.includes(format);
-    const [width, height] = format === sf10Format ? [816, 1344] : format === elementaryFormat || singlePage ? [816, 1056] : [1056, 816];
+    const [width, height] = format === sf10Format ? [816, 1344] : schoolFormats.ndp.includes(format) ? [816, 1056] : [1056, 816];
     return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * (singlePage ? 1 : 2)), Math.max(1, preview.clientHeight - 32) / height);
   }
   function fitPreview() {

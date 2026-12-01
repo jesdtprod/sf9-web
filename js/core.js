@@ -519,22 +519,25 @@
       transferPrincipal: model.transferPrincipal };
   }
 
-  const grade1Months = [
+  const earlyGradesMonths = [
     ['JUNE', 'JULY', 'AUGUST', 'SEPTEMBER'],
     ['SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'],
     ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL']
   ];
 
-  function readGrade1(XLSX, wb, cfg) {
+  function readEarlyGrades(XLSX, wb, cfg, requestedFormat) {
     const studentName = findSheetName(wb, 'Students');
     const attendanceName = findSheetName(wb, 'Attendance');
     const front = wb.Sheets[findSheetName(wb, 'Front Card')];
     const pace = wb.Sheets[findSheetName(wb, 'PACE - GRADE 1')];
+    const kindergartenFront = wb.Sheets[findSheetName(wb, 'Front')];
+    const kindergartenBack = wb.Sheets[findSheetName(wb, 'Back')];
+    const hasKindergarten = key(kindergartenFront?.B7?.v) === 'KINDERGARTEN PERFORMANCE REPORT';
     const progressTitle = "LEARNER'S PROGRESS REPORT CARD";
     const revisedFront = key(front?.C9?.v) === progressTitle;
     const hasFront = revisedFront || key(front?.C8?.v) === progressTitle;
     const hasPace = key(pace?.C1?.v).includes('PERFORMANCE AND COMPETENCY EVALUATION');
-    if (!hasFront && !hasPace && (!wb.Sheets[studentName] ||
+    if (!hasFront && !hasPace && !hasKindergarten && (!wb.Sheets[studentName] ||
       Object.keys(wb.Sheets).some(name => name !== studentName && name !== attendanceName))) return null;
 
     const rows = wb.Sheets[studentName] ? sheetRows(XLSX, wb, studentName) : [];
@@ -547,9 +550,12 @@
     const records = roster ? rows.slice(roster.identityRow + 1).filter(row => norm(row[roster.nameCol])) : [];
     const isGrade1 = value => /^(?:GRADE\s*)?0?1$/i.test(norm(value));
     const grades = records.map(row => row[gradeCol]).filter(value => norm(value));
-    if (!hasFront && !hasPace && (beginningCol < 0 || endCol < 0) &&
+    const kindergarten = hasKindergarten || (!hasFront && !hasPace && (grades.length
+      ? grades.every(value => /^(?:K|KINDER(?:GARTEN)?|(?:GRADE\s*)?0)$/i.test(norm(value)))
+      : requestedFormat === 'kindergarten' && !!roster));
+    if (!kindergarten && !hasFront && !hasPace && (beginningCol < 0 || endCol < 0) &&
       !(grades.length && grades.every(isGrade1))) return null;
-    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this Grade 1 workbook.');
+    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this ' + (kindergarten ? 'Kindergarten' : 'Grade 1') + ' workbook.');
     if (rows.length && !roster) throw new Error('The Students sheet needs LRN and Student Name column headings.');
 
     const birthCol = headers.indexOf('BIRTHDATE');
@@ -568,7 +574,7 @@
       };
       return {
         name: norm(row[roster.nameCol]), lrn: norm(row.display[roster.lrnCol] || row[roster.lrnCol]),
-        attendanceLrn: norm(row[roster.lrnCol]), grade: norm(row[gradeCol]) || '1',
+        attendanceLrn: norm(row[roster.lrnCol]), grade: norm(row[gradeCol]) || (kindergarten ? 'Kindergarten' : '1'),
         schoolYear: norm(row[yearCol]), section: norm(row[sectionCol]), teacher: norm(row[teacherCol]),
         birthdate: birth ? [birth.getMonth() + 1, birth.getDate(), birth.getFullYear()].join('/') : '',
         beginningAge: age(beginningCol), endAge: age(endCol)
@@ -584,7 +590,7 @@
       term = Number(key(termHeaders[col]).match(/^TERM ([123])$/)?.[1]) || term;
       return norm(value) ? [{ name: key(value), col, term }] : [];
     });
-    const attendanceCols = grade1Months.flatMap((months, index) => months.map(name => {
+    const attendanceCols = earlyGradesMonths.flatMap((months, index) => months.map(name => {
       const groups = monthGroups.filter(group => group.name === name);
       if (name !== 'SEPTEMBER') return groups[0]?.col ?? -1;
       if (groups.length > 1) return groups[index].col;
@@ -593,17 +599,22 @@
     }));
     attendanceCols.push(monthGroups.find(group => group.name === 'TOTAL')?.col ?? -1);
 
-    const formName = key(front?.[revisedFront ? 'D12' : 'D11']?.v ?? pace?.I3?.v);
-    const formLrn = norm(front?.[revisedFront ? 'O12' : 'O11']?.v ?? pace?.D3?.v);
+    const formName = key(kindergarten ? kindergartenFront?.C11?.v : front?.[revisedFront ? 'D12' : 'D11']?.v ?? pace?.I3?.v);
+    const formLrn = norm(kindergarten ? kindergartenFront?.H11?.v : front?.[revisedFront ? 'O12' : 'O11']?.v ?? pace?.D3?.v);
     const matches = students.filter(student => formName && key(student.name) === formName &&
       (!formLrn || student.attendanceLrn === formLrn));
-    return { mode: 'grade1', students: students.length ? students : [{ name: '', lrn: '' }], attendance, attendanceCols,
-      formStudent: matches.length === 1 ? matches[0] : null, front, revisedFront, pace,
+    const shared = { students: students.length ? students : [{ name: '', lrn: '' }], attendance, attendanceCols,
+      formStudent: matches.length === 1 ? matches[0] : null };
+    if (kindergarten) return { ...shared, mode: 'kindergarten', front: kindergartenFront,
+      schoolYear: norm(kindergartenFront?.B8?.v).replace(/^school year\s*:?\s*/i, ''),
+      adviser: norm(kindergartenBack?.M50?.v), principal: norm(kindergartenBack?.J50?.v),
+      transferPrincipal: norm(kindergartenBack?.K57?.v) };
+    return { ...shared, mode: 'grade1', front, revisedFront, pace,
       schoolYear: norm(front?.[revisedFront ? 'L10' : 'L9']?.v),
       adviser: norm(front?.[revisedFront ? 'M69' : 'M68']?.v), principal: norm(front?.[revisedFront ? 'M72' : 'M71']?.v) };
   }
 
-  function buildGrade1Card(model, student) {
+  function buildEarlyGradesCard(model, student) {
     const row = model.attendance && findStudentRowByLrn(model.attendance, { ...student, lrn: student.attendanceLrn });
     const attendance = model.attendanceCols.map(col => {
       if (col < 0) return { days: null, present: null, absent: null };
@@ -615,6 +626,19 @@
     const sums = attendanceTotals(attendance.slice(0, -1));
     for (const field of ['days', 'present', 'absent']) total[field] ??= sums[field];
 
+    const card = { mode: model.mode, student, schoolYear: student.schoolYear || model.schoolYear, attendance,
+      adviser: model.adviser, principal: model.principal };
+    if (model.mode === 'kindergarten') {
+      const ratings = {};
+      if (student === model.formStudent) {
+        for (const [address, cell] of Object.entries(model.front || {})) {
+          const match = address.match(/^[FGHMNO](\d+)$/);
+          const value = key(cell.v);
+          if (match && +match[1] >= 21 && +match[1] <= 73 && /^(?:BG|DV|CO)$/.test(value)) ratings[address] = value;
+        }
+      }
+      return { ...card, ratings, transferPrincipal: model.transferPrincipal };
+    }
     const frontEntries = {}, paceEntries = {};
     if (student === model.formStudent) {
       const frontFields = [
@@ -630,14 +654,13 @@
         if (match && +match[1] >= 15 && +match[1] <= 266 && /^[A-E]$/.test(key(cell.v))) paceEntries[address] = key(cell.v);
       }
     }
-    return { mode: model.mode, student, schoolYear: student.schoolYear || model.schoolYear, attendance, frontEntries, paceEntries,
-      adviser: model.adviser, principal: model.principal };
+    return { ...card, frontEntries, paceEntries };
   }
 
-  function parse(XLSX, wb, cfg) {
+  function parse(XLSX, wb, cfg, requestedFormat) {
     const S = cfg.sheets;
-    const grade1 = readGrade1(XLSX, wb, cfg);
-    if (grade1) return grade1;
+    const earlyGrades = readEarlyGrades(XLSX, wb, cfg, requestedFormat);
+    if (earlyGrades) return earlyGrades;
     const elementary = readElementary(XLSX, wb, cfg);
     if (elementary) return elementary;
     if (cfg.schoolId === 'ndupi') {
@@ -774,7 +797,7 @@
 
   function buildCard(model, st, cfg) {
     if (model.card) return model.card;
-    if (model.mode === 'grade1') return buildGrade1Card(model, st);
+    if (model.mode === 'grade1' || model.mode === 'kindergarten') return buildEarlyGradesCard(model, st);
     if (model.mode === 'elementary') return buildElementaryCard(model, st, cfg);
     if (model.mode === 'sf10') return buildSf10RosterCard(model, st, cfg);
     const threeTerms = model.mode !== 'quarters';
