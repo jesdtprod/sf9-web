@@ -668,10 +668,10 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     Students: sheet([[], [], [null, 'LRN NO.', 'STUDENT NAME', 'BIRTHDATE', 'GENDER', 'SCHOOL YEAR', 'CURRICULUM', 'GRADE LEVEL', 'SECTION'],
       [null, '012345678901', 'Elementary Learner', '09/11/2018', 'FEMALE', '2026-2027', null, 2, 'Test Section'],
       [null, '012345678902', 'Older Learner', null, null, null, null, 6, 'Other Section']]),
-    GRADES: sheet([[], [null, null, null, 'English', null, null, null, 'Conduct', null, null, null, 'General Average'],
-      [null, 'LRN NO.', 'STUDENT NAME', 1, 2, 3, 'FG', 1, 2, 3, 'FG'],
+    GRADES: sheet([[], [null, null, null, 'English', null, null, null, 'Conduct', null, null, null, 'Reading', null, null, null, 'General Average'],
+      [null, 'LRN NO.', 'STUDENT NAME', 1, 2, 3, 'FG', 1, 2, 3, 'FG', 1, 2, 3, 'FG'],
       [null, '012345678902', 'Elementary Learner', 92, 93, 94, 93],
-      [null, '012345678901', 'Alternate Name', 86, null, 80, 83, null, 88, null, null, 83.25]]),
+      [null, '012345678901', 'Alternate Name', 86, null, 80, 83, null, 88, null, null, null, null, null, null, 83.25]]),
     Attendance: sheet([[], [null, null, null, 'JUNE', null, null, 'OCTOBER', null, null, 'TOTAL'],
       [null, 'LRN NO.', 'STUDENT NAME', 'Class Days', 'Days Present', 'Days Absent', 'Class Days', 'Days Present', 'Days Absent'],
       [null, '012345678901', 'Alternate Name', 18, 18, 0, 20, 18, 2, 40]]),
@@ -679,7 +679,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     'Back Card': sheet([[], [null, 'ATTENDANCE RECORD']])
   } };
   elementaryBook.SheetNames = Object.keys(elementaryBook.Sheets);
-  elementaryBook.Sheets.GRADES.L5.z = '0.00';
+  elementaryBook.Sheets.GRADES.P5.z = '0.00';
   elementaryBook.Sheets['Back Card'].B40 = { t: 's', v: 'Elementary School Head' };
   elementaryBook.Sheets['Back Card'].I40 = { t: 's', v: 'Elementary Adviser' };
   elementaryBook.Sheets['Back Card']['!ref'] = 'B2:I40';
@@ -719,6 +719,19 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('selStudent').value = '0';
   get('selStudent').onchange();
   assert.match(get('cards').innerHTML, /Elementary front.*School Year 2026-2027.*Elementary Learner.*012345678901.*Test Section.*English.*83\.25.*Elementary back.*ATTENDANCE RECORD.*>36<.*CERTIFICATE OF TRANSFER/);
+  elementaryDataOnly.Sheets.GRADES = sheet([[], [null, null, 'Conduct', null, null, null, 'English Language', null, null, null, null,
+    'Robotics', null, null, null, 'General Average'],
+    ['LRN NO.', 'STUDENT NAME', 1, 2, 3, 'FG', 1, null, 3, 2, 'Final Grade', 1, 2, 3, 'FG'],
+    ['012345678901', 'Alternate Name', 90, 91, 92, 91, 86, null, 80, 82, 83, null, null, null, null, 87]]);
+  const changedBytes = X.write(elementaryDataOnly, { type: 'buffer', bookType: 'xlsx' });
+  let reloadPickerOpened = false;
+  get('fileFallback').click = () => { reloadPickerOpened = true; };
+  get('btnReload').onclick();
+  assert.equal(reloadPickerOpened, true);
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY ELEMENTARY DATA.xlsx', arrayBuffer: async () => changedBytes }], value: '' } });
+  const gradeBody = get('cards').innerHTML.match(/class="elementary-grades".*?<tbody>(.*?)<\/tbody>/)[1];
+  assert.deepEqual(Array.from(gradeBody.matchAll(/<th scope="row">(.*?)<\/th>/g), match => match[1]), ['Conduct', 'English Language', 'Robotics']);
+  assert.match(gradeBody, /English Language<\/th><td class="c">86<\/td><td class="c">82<\/td><td class="c">80<\/td><td class="c">83<\/td>/);
   get('btnChangeSchool').onclick();
   get('chooseNds').onclick();
   assert.doesNotMatch(get('selFormat').innerHTML, /value="elementary"/);

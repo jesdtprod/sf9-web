@@ -448,17 +448,24 @@
     const grades = table('Grades');
     const attendance = table('Attendance');
     if (!grades || !attendance) return null;
-    const subjects = grades.groups.flatMap((value, col) => {
-      if (!norm(value) || key(grades.headers[col]) !== '1') return [];
+    const groups = grades.groups.flatMap((value, col) => {
+      if (col <= Math.max(grades.lrnCol, grades.nameCol) || !norm(value)) return [];
       return [{ name: norm(value), col }];
     });
-    const averageCol = grades.groups.findIndex(value => key(value) === 'GENERAL AVERAGE');
+    const averageCol = groups.find(group => key(group.name) === 'GENERAL AVERAGE')?.col ?? -1;
+    const subjects = groups.flatMap(({ name, col }, i) => {
+      if (col === averageCol) return [];
+      const end = groups[i + 1]?.col ?? grades.headers.length;
+      const headings = grades.headers.slice(col, end).map(value => key(value).replace(/^FINAL GRADE$/, 'FG'));
+      const columns = ['1', '2', '3', 'FG'].map(label => {
+        const offset = headings.indexOf(label);
+        return offset < 0 ? -1 : col + offset;
+      });
+      return columns.some(column => column >= 0) ? [{ name, columns }] : [];
+    });
     const months = elementaryMonths.map(name => ({ name, col: attendance.groups.findIndex(value => key(value).slice(0, 3) === key(name).slice(0, 3)) }));
     if (!hasCardLayout) {
-      const hasTermGrades = subjects.some(({ col }) => {
-        const headings = grades.headers.slice(col, col + 4).map(key).join(' ');
-        return headings === '1 2 3 FG' || headings === '1 2 3 FINAL GRADE';
-      });
+      const hasTermGrades = averageCol >= 0 || subjects.some(({ columns }) => columns.every(col => col >= 0));
       const hasMonthlyAttendance = months.slice(0, -1).some(({ col }) => col >= 0 &&
         attendance.headers.slice(col, col + 3).map(key).join(' ') === 'CLASS DAYS DAYS PRESENT DAYS ABSENT');
       if (!hasTermGrades || !hasMonthlyAttendance) return null;
@@ -487,9 +494,9 @@
 
   function buildElementaryCard(model, student, cfg) {
     const gradeRow = findStudentRowByLrn(model.grades, student);
-    const subjects = model.subjects.map(({ name, col }) => ({
-      name, terms: [0, 1, 2].map(offset => displayGrade(gradeRow, col + offset)),
-      final: displayGrade(gradeRow, col + 3), remark: averageRemark(num(gradeRow?.[col + 3]), cfg)
+    const subjects = model.subjects.map(({ name, columns: [term1, term2, term3, finalCol] }) => ({
+      name, terms: [term1, term2, term3].map(col => displayGrade(gradeRow, col)),
+      final: displayGrade(gradeRow, finalCol), remark: averageRemark(num(gradeRow?.[finalCol]), cfg)
     }));
     const generalAverage = displayGrade(gradeRow, model.averageCol);
     const generalRemark = averageRemark(num(gradeRow?.[model.averageCol]), cfg);
