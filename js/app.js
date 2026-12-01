@@ -738,31 +738,37 @@
       [['P' + (21 + i), days], ['R' + (21 + i), present], ['T' + (21 + i), absent]]));
     const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
       { ...card.frontEntries, ...attendance, D11: student.name, O11: student.lrn, D12: student.section,
-        I12: student.teacher, O12: student.birthdate, L9: card.schoolYear, G13: student.beginningAge?.[0],
+        I12: student.teacher, O12: student.birthdate, G13: student.beginningAge?.[0],
         J13: student.beginningAge?.[1], P13: student.endAge?.[0], T13: student.endAge?.[1],
         M68: signatories.adviser ?? (card.adviser || student.teacher), M71: card.principal,
         M78: signatories.principal ?? (card.frontEntries.M78 || card.principal) };
-    const { rows, widths } = pace ? layout.pace : layout.front;
+    const { rows, widths, firstRow = 1 } = pace ? layout.pace : layout.front;
     const ranges = pace ? [[0, 75], [75, 144], [144, 212], [212, 266]] : [[0, rows.length]];
     const pages = ranges.map(([start, end]) =>
       [...(start ? [0, 1, 2] : []), ...Array.from({ length: end - start }, (_, i) => start + i)]);
     const columnWidths = widths.map(width => width + 'px').join(' ');
     const totalWidth = widths.reduce((total, width) => total + width, 0);
     const tallestPage = Math.max(...pages.map(indices => indices.reduce((total, i) => total + rows[i][0], 0)));
-    const scale = Math.min(pace ? 0.60 : 0.59, 784 / totalWidth, 1024 / tallestPage);
+    const headerHeight = pace ? 0 : 180;
+    const scale = Math.min(pace ? 0.60 : 0.59, 784 / totalWidth, (1024 - headerHeight) / tallestPage);
+    const header = pace ? '' : '<header class="grade1-progress-header" style="height:' + headerHeight + 'px">' +
+      '<div class="grade1-form-code">SF 9-Elem</div><div class="grade1-school-heading">' +
+      '<img src="assets/deped.png" alt="Department of Education seal"><div>' +
+      '<strong>' + esc(cfg.school.name.toUpperCase()) + '</strong><div>Mabolo St., Parang, Maguindanao Del Norte</div>' +
+      '<div>' + esc(cfg.school.recognition) + '</div><strong>ELEMENTARY DEPARTMENT</strong></div>' +
+      '<img src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal"></div>' +
+      '<h2>LEARNERS&#39;S PERFORMANCE REPORT</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>';
     return pages.map((indices, page) => {
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
       const cells = indices.map((index, i) => rows[index].slice(1).map(([column, height, width, style, text]) => {
-        const address = XLSX.utils.encode_cell({ r: index, c: column });
+        const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
         return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
           ';' + layout.styles[style] + '">' + esc(values[address] ?? text) + '</div>';
       }).join('')).join('');
-      const logos = pace ? '' : '<img class="grade1-deped" src="assets/deped.png" alt="Department of Education seal">' +
-        '<img class="grade1-school" src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal">';
       return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
         (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +
-        '"><div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
-        ';grid-template-rows:' + rowHeights + '">' + cells + logos + '</div></section></div></div>';
+        '">' + header + '<div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
+        ';grid-template-rows:' + rowHeights + '">' + cells + '</div></section></div></div>';
     }).join('');
   }
 

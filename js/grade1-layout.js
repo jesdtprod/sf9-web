@@ -86,18 +86,9 @@ window.ECARD_GRADE1_LAYOUT = {
     "font-size:9pt;text-align:right"
   ],
   front: {
+    firstRow: 11,
     widths: [22,67,141,26,70,65,70,69,129,33,80,52,86,59,61,61,61,61,46,80,22],
     rows: [
-      [6.8],
-      [21,[2,1,19,0,"Republic of the Philippines"]],
-      [21,[2,1,19,0,"Department of Education"]],
-      [21,[2,1,19,0,"Region XII"]],
-      [21],
-      [21,[2,1,19,1,"NOTRE DAME OF PARANG, INC."]],
-      [21],
-      [21,[2,1,19,2,"LEARNER'S PROGRESS REPORT CARD"]],
-      [21,[3,1,8,3,"School Year"],[11,1,5,4,""]],
-      [21],
       [21,[2,1,1,4,"Name:"],[3,1,9,5,""],[13,1,1,3,"LRN:"],[14,1,7,5,""]],
       [21,[2,1,1,4,"Section:"],[3,1,4,6,""],[7,1,1,3,"Teacher:"],[8,1,4,5,""],[13,1,1,3,"Birthdate:"],[14,1,7,5,""]],
       [21,[2,1,4,4,"Age of the Child (Beginning of SY): Years:"],[6,1,2,7,""],[8,1,1,79,"Months:"],[9,1,1,6,""],[10,1,1,8],[11,1,3,4,"Age of the Child (End of SY):"],[14,1,1,4,"Years:"],[15,1,2,5,""],[18,1,1,80,"Months:"],[19,1,2,6,""]],
