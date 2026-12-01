@@ -433,30 +433,55 @@
     const sheetName = name => Object.keys(wb.Sheets).find(sheet => key(sheet) === key(name)) || name;
     const front = wb.Sheets[sheetName('Front Card')];
     const back = wb.Sheets[sheetName('Back Card')];
-    if (key(front?.B6?.v) !== 'ELEMENTARY DEPARTMENT' || key(back?.B2?.v) !== 'ATTENDANCE RECORD') return null;
-    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this elementary workbook.');
+    const hasCardLayout = key(front?.B6?.v) === 'ELEMENTARY DEPARTMENT' && key(back?.B2?.v) === 'ATTENDANCE RECORD';
+    if (!hasCardLayout && !['Students', 'Grades', 'Attendance'].every(name => wb.Sheets[sheetName(name)])) return null;
 
     const table = name => {
       const rows = sheetRows(XLSX, wb, sheetName(name));
       const roster = readStudentTable(rows);
-      if (!roster || roster.identityRow < 1) throw new Error('The ' + name + ' sheet needs column headings above the LRN and Student Name row.');
+      if (!roster || roster.identityRow < 1) {
+        if (hasCardLayout) throw new Error('The ' + name + ' sheet needs column headings above the LRN and Student Name row.');
+        return null;
+      }
       return { ...roster, groups: rows[roster.identityRow - 1], headers: rows[roster.identityRow] };
     };
-    const students = readStudents(sheetRows(XLSX, wb, sheetName('Students')), 'elementary');
     const grades = table('Grades');
     const attendance = table('Attendance');
+    if (!grades || !attendance) return null;
     const subjects = grades.groups.flatMap((value, col) => {
       if (!norm(value) || key(grades.headers[col]) !== '1') return [];
       return [{ name: norm(value), col }];
     });
     const averageCol = grades.groups.findIndex(value => key(value) === 'GENERAL AVERAGE');
     const months = elementaryMonths.map(name => ({ name, col: attendance.groups.findIndex(value => key(value).slice(0, 3) === key(name).slice(0, 3)) }));
+    if (!hasCardLayout) {
+      const hasTermGrades = subjects.some(({ col }) => {
+        const headings = grades.headers.slice(col, col + 4).map(key).join(' ');
+        return headings === '1 2 3 FG' || headings === '1 2 3 FINAL GRADE';
+      });
+      const hasMonthlyAttendance = months.slice(0, -1).some(({ col }) => col >= 0 &&
+        attendance.headers.slice(col, col + 3).map(key).join(' ') === 'CLASS DAYS DAYS PRESENT DAYS ABSENT');
+      if (!hasTermGrades || !hasMonthlyAttendance) return null;
+    }
+    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this elementary workbook.');
+
+    const rows = sheetRows(XLSX, wb, sheetName('Students'));
+    const roster = readStudentTable(rows);
+    if (!roster) throw new Error('The Students sheet needs LRN and Student Name column headings.');
+    const headers = rows[roster.identityRow].map(key);
+    const birthCol = headers.indexOf('BIRTHDATE'), sexCol = headers.indexOf('GENDER');
+    const yearCol = headers.indexOf('SCHOOL YEAR'), gradeCol = headers.indexOf('GRADE LEVEL'), sectionCol = headers.indexOf('SECTION');
+    const students = rows.slice(roster.identityRow + 1).flatMap(row => {
+      const name = norm(row[roster.nameCol]);
+      return name ? [{ name, lrn: norm(row[roster.lrnCol]), birth: parseDate(row[birthCol]), sex: norm(row[sexCol]),
+        schoolYear: norm(row[yearCol]), grade: norm(row[gradeCol]), section: norm(row[sectionCol]) }] : [];
+    });
     return {
       mode: 'elementary', students: students.length ? students : [{ name: '', lrn: '' }],
       grades, attendance, subjects, averageCol, months,
-      school: { name: norm(front.B3?.v), address: norm(front.B4?.v), recognition: norm(front.B5?.v) },
-      schoolYear: norm(front.B9?.v).replace(/^school year\s*:?\s*/i, ''),
-      principal: norm(back.B40?.v), adviser: norm(back.I40?.v), transferPrincipal: norm(back.C47?.v)
+      school: { name: norm(front?.B3?.v), address: norm(front?.B4?.v), recognition: norm(front?.B5?.v) },
+      schoolYear: norm(front?.B9?.v).replace(/^school year\s*:?\s*/i, ''),
+      principal: norm(back?.B40?.v), adviser: norm(back?.I40?.v), transferPrincipal: norm(back?.C47?.v)
     };
   }
 

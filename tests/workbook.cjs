@@ -707,6 +707,18 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnPrint').onclick();
   get('btnPrintAll').onclick();
   assert.equal(printed, beforeElementaryPrint + 2);
+  const elementaryDataOnly = X.utils.book_new();
+  for (const name of ['Students', 'Attendance', 'GRADES']) {
+    const rows = X.utils.sheet_to_json(elementaryBook.Sheets[name], { header: 1, range: 0 });
+    X.utils.book_append_sheet(elementaryDataOnly, sheet(rows.map(row => row.slice(1))), name);
+  }
+  const dataOnlyBytes = X.write(elementaryDataOnly, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY ELEMENTARY DATA.xlsx', arrayBuffer: async () => dataOnlyBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'elementary');
+  assert.equal(get('btnPrint').disabled, false);
+  get('selStudent').value = '0';
+  get('selStudent').onchange();
+  assert.match(get('cards').innerHTML, /Elementary front.*School Year 2026-2027.*Elementary Learner.*012345678901.*Test Section.*English.*83\.25.*Elementary back.*ATTENDANCE RECORD.*>36<.*CERTIFICATE OF TRANSFER/);
   get('btnChangeSchool').onclick();
   get('chooseNds').onclick();
   assert.doesNotMatch(get('selFormat').innerHTML, /value="elementary"/);
