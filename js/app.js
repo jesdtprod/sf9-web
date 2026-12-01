@@ -620,7 +620,7 @@
           '<th scope="col">Final Rating</th><th scope="col">Remarks</th></tr></thead><tbody>' + grades + '</tbody>' +
           '<tfoot><tr><th scope="row">Average</th>' + averages + ruled('') +
           (r.averageRemark ? ruled(r.averageRemark) : '<td></td>') + '</tr>' +
-          '<tr><td colspan="' + periods.length + '"></td><th scope="row" class="sf10-general-average" colspan="2">General Average :</th>' +
+          '<tr><td colspan="4"></td><th scope="row" class="sf10-general-average" colspan="' + (hasFourth ? 2 : 1) + '">General Average :</th>' +
           ruled(r.generalAverage) + '</tr></tfoot></table>' +
         '<table class="sf10-attendance"><thead><tr><td></td>' +
           months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +

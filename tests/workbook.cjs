@@ -619,7 +619,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const gradeTen = firstHtml.split('aria-label="Grade 10"')[1];
   assert.deepEqual(cellsFor(gradeTen, 'Math'), ['70', '71', '72', '71', 'FAILED']);
   assert.deepEqual(cellsFor(gradeTen, 'Average'), ['', '', '', '']);
-  assert.match(gradeTen, /<td colspan="3"><\/td><th scope="row" class="sf10-general-average" colspan="2">General Average :<\/th><td class="sf10-ruled"><span><\/span>/);
+  assert.match(gradeTen, /<td colspan="4"><\/td><th scope="row" class="sf10-general-average" colspan="1">General Average :<\/th><td class="sf10-ruled"><span><\/span>/);
   assert.doesNotMatch(gradeTen, /scope="col">4</);
   assert.doesNotMatch(firstHtml, /Observed Values|Core Values/);
   get('selStudent').value = '1';
