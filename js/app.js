@@ -101,7 +101,7 @@
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
   const formatNames = {
-    [elementaryFormat]: 'Elementary 2–6', [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
+    [elementaryFormat]: '3 Semester - G2-G6', [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
     'terms-g11': '3 Semesters - G11', terms: '3 Semesters - G7-10', quarters: '4 Quarters - G12'
   };
   const formatName = mode => formatNames[mode];
