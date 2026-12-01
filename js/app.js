@@ -738,7 +738,7 @@
       [['P' + (22 + i), days], ['R' + (22 + i), present], ['T' + (22 + i), absent]]));
     const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
       { ...card.frontEntries, ...attendance, D12: student.name, O12: student.lrn, D13: student.section,
-        I13: student.teacher, O13: student.birthdate, G14: student.beginningAge?.[0],
+        I13: student.teacher, O13: student.birthdate, H14: student.beginningAge?.[0],
         J14: student.beginningAge?.[1], Q14: student.endAge?.[0], U14: student.endAge?.[1],
         M69: signatories.adviser ?? (card.adviser || student.teacher), M72: card.principal,
         M79: signatories.principal ?? (card.frontEntries.M79 || card.principal) };
