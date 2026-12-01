@@ -451,6 +451,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .grade1-form-code { width:104px; line-height:16px; }
 .grade1-school-heading { display:grid; grid-template-columns:104px 1fr 104px; align-items:center; line-height:1.2; }
 .grade1-school-heading img { width:70px; height:70px; margin:auto; object-fit:contain; }
+.grade1-form-code, .grade1-school-heading img { transform:translateY(8px); }
 .grade1-school-heading strong { display:block; font-size:16px; }
 .grade1-progress-header h2 { margin:9px 0 2px; font-size:14px; }
 .grade1-grid { display:grid; }
