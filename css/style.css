@@ -456,6 +456,11 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .grade1-progress-header h2 { margin:9px 0 2px; font-size:14px; }
 .grade1-grid { display:grid; }
 .grade1-cell { align-content:center; padding:1px 3px; white-space:pre-line; overflow-wrap:anywhere; overflow:hidden; }
+.pace-rule { z-index:1; pointer-events:none; }
+.pace-rule-horizontal { align-self:start; height:0; border-top:.8px solid #000; }
+.pace-rule-vertical { justify-self:start; width:0; border-left:.8px solid #000; }
+.pace-rule-horizontal.pace-rule-end { align-self:end; }
+.pace-rule-vertical.pace-rule-end { justify-self:end; }
 .grade1-progress .grade1-cell { font-size:clamp(11pt, var(--grade1-cell-size, 12pt), 13pt); line-height:1.03; }
 .grade1-ages { grid-area:3 / 2 / span 1 / -2; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding-inline:3px; font:12pt/1.03 "Bookman Old Style", "Book Antiqua", Palatino, serif; }
 .grade1-age-group { display:flex; align-items:baseline; gap:5px; white-space:nowrap; }

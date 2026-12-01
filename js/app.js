@@ -730,6 +730,47 @@
     return '<div class="card-spread">' + side('front', front) + side('back', back) + '</div>';
   }
 
+  const pacePageRules = [];
+  function paceGridRules(rows, columnCount, styles) {
+    const horizontal = new Map(), vertical = new Map();
+    function addEdge(edges, track, first, span) {
+      if (!edges.has(track)) edges.set(track, new Set());
+      const segments = edges.get(track);
+      for (let i = first; i < first + span; i++) segments.add(i);
+    }
+    rows.forEach(([, ...cells], i) => {
+      const row = i + 1;
+      for (const [column, height, width, style] of cells) {
+        const css = styles[style];
+        if (css.includes('border-top:')) addEdge(horizontal, row, column, width);
+        if (css.includes('border-bottom:')) addEdge(horizontal, row + height, column, width);
+        if (css.includes('border-left:')) addEdge(vertical, column, row, height);
+        if (css.includes('border-right:')) addEdge(vertical, column + width, row, height);
+      }
+    });
+
+    // Merge adjacent segments so a shared border is drawn only once, even next to a merged cell.
+    function renderEdges(edges, trackCount, isVertical) {
+      let html = '';
+      for (const [track, segments] of edges) {
+        const anchor = Math.min(track, trackCount);
+        const direction = isVertical ? 'vertical' : 'horizontal';
+        const endClass = track > trackCount ? ' pace-rule-end' : '';
+        for (const first of segments) {
+          if (segments.has(first - 1)) continue;
+          let end = first + 1;
+          while (segments.has(end)) end++;
+          const span = end - first;
+          const area = isVertical ? [first, anchor, 'span ' + span, 'span 1'] : [anchor, first, 'span 1', 'span ' + span];
+          html += '<div aria-hidden="true" class="pace-rule pace-rule-' + direction + endClass +
+            '" style="grid-area:' + area.join('/') + '"></div>';
+        }
+      }
+      return html;
+    }
+    return renderEdges(horizontal, rows.length, false) + renderEdges(vertical, columnCount, true);
+  }
+
   function grade1Pages(card, pace) {
     const layout = window.ECARD_GRADE1_LAYOUT;
     const { student } = card;
@@ -765,11 +806,13 @@
       ageGroup('Beginning', student.beginningAge) + ageGroup('End', student.endAge) + '</div>';
     return pages.map((indices, page) => {
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
+      const rules = pace ? (pacePageRules[page] ??= paceGridRules(indices.map(index => rows[index]), widths.length, layout.styles)) : '';
       const cells = indices.map((index, i) => {
         if (ages && index + firstRow === 14) return ages;
         return rows[index].slice(1).map(([column, height, width, style, text]) => {
           const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
-          const cellStyle = pace ? layout.styles[style] : layout.styles[style].replace('font-size:', '--grade1-cell-size:');
+          const cellStyle = pace ? layout.styles[style].replace(/border-(?:top|bottom|left|right):[^;]+;?/g, '') :
+            layout.styles[style].replace('font-size:', '--grade1-cell-size:');
           return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
             ';' + cellStyle + '">' + esc(values[address] ?? text) + '</div>';
         }).join('');
@@ -777,7 +820,7 @@
       return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
         (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +
         '">' + header + '<div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
-        ';grid-template-rows:' + rowHeights + '">' + cells + '</div></section></div></div>';
+        ';grid-template-rows:' + rowHeights + '">' + cells + rules + '</div></section></div></div>';
     }).join('');
   }
 
