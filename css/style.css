@@ -390,6 +390,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .elementary-details > div { display:grid; grid-template-columns:3fr 1fr 1.2fr; gap:10pt; margin-bottom:8pt; }
 .elementary-details > div:last-child { grid-template-columns:2fr 1fr 1.5fr; }
 .elementary-details .elementary-line > :first-child::after { content:" :"; }
+.elementary-details .elementary-line:not(:first-child) > :last-child { text-align:center; }
 .elementary-line { display:flex; align-items:baseline; gap:5pt; }
 .elementary-line > :first-child { flex-shrink:0; }
 .elementary-line > :last-child { flex:1; min-width:0; min-height:1.1em; border-bottom:.6pt solid; overflow-wrap:anywhere; }
