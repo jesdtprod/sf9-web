@@ -738,8 +738,7 @@
       [['P' + (22 + i), days], ['R' + (22 + i), present], ['T' + (22 + i), absent]]));
     const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
       { ...card.frontEntries, ...attendance, D12: student.name, O12: student.lrn, D13: student.section,
-        I13: student.teacher, O13: student.birthdate, H14: student.beginningAge?.[0],
-        J14: student.beginningAge?.[1], Q14: student.endAge?.[0], U14: student.endAge?.[1],
+        I13: student.teacher, O13: student.birthdate,
         M69: signatories.adviser ?? (card.adviser || student.teacher), M72: card.principal,
         M79: signatories.principal ?? (card.frontEntries.M79 || card.principal) };
     const { rows, widths, firstRow = 1 } = pace ? layout.pace : layout.front;
@@ -758,14 +757,23 @@
       '<div>' + esc(cfg.school.recognition) + '</div><strong>ELEMENTARY DEPARTMENT</strong></div>' +
       '<img src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal"></div>' +
       '<h2>LEARNER&#39;S PROGRESS REPORT CARD</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>';
+    const ageGroup = (period, [years, months] = []) => '<div class="grade1-age-group">' +
+      '<span>Age of the Child (' + period + ' of SY):</span><span>Years:</span>' +
+      '<span class="grade1-age-value">' + esc(years) + '</span><span>Months:</span>' +
+      '<span class="grade1-age-value">' + esc(months) + '</span></div>';
+    const ages = pace ? '' : '<div class="grade1-ages">' +
+      ageGroup('Beginning', student.beginningAge) + ageGroup('End', student.endAge) + '</div>';
     return pages.map((indices, page) => {
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
-      const cells = indices.map((index, i) => rows[index].slice(1).map(([column, height, width, style, text]) => {
-        const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
-        const cellStyle = pace ? layout.styles[style] : layout.styles[style].replace('font-size:', '--grade1-cell-size:');
-        return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
-          ';' + cellStyle + '">' + esc(values[address] ?? text) + '</div>';
-      }).join('')).join('');
+      const cells = indices.map((index, i) => {
+        if (ages && index + firstRow === 14) return ages;
+        return rows[index].slice(1).map(([column, height, width, style, text]) => {
+          const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
+          const cellStyle = pace ? layout.styles[style] : layout.styles[style].replace('font-size:', '--grade1-cell-size:');
+          return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
+            ';' + cellStyle + '">' + esc(values[address] ?? text) + '</div>';
+        }).join('');
+      }).join('');
       return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
         (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +
         '">' + header + '<div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
