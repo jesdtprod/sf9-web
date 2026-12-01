@@ -389,8 +389,10 @@
       const rowValues = (row, cols) => Array.from(cols, col => read(col + row));
       const gradeCols = revised ? (i === 3 ? 'GJMPV' : 'GJMPSV') : 'FHJLNP';
       const months = revised ? 'DEGHJKMNPQSTV' : 'DFHJLNP';
+      const averageRow = findRow(first, last, row => /^average\s*:?$/i.test(read('B' + row))) || last;
+      const averageCols = revised ? (averageRow < last && i !== 3 ? 'GJMP' : 'GJM') : 'FHJL';
       const subjects = [];
-      for (let row = first; row < last; row++) {
+      for (let row = first; row < averageRow; row++) {
         const name = read('B' + row);
         if (name) subjects.push({ name, grades: rowValues(row, gradeCols) });
       }
@@ -400,7 +402,7 @@
       return {
         grade: 'Grade ' + sf10Grades[i], classification: read((revised ? 'D' : 'E') + header),
         school: read((revised ? 'G' : 'F') + (header + 1)), schoolYear,
-        subjects, averages: rowValues(last, revised ? 'GJM' : 'FHJL'),
+        subjects, averages: rowValues(averageRow, averageCols),
         generalAverage: hasAverageRemark ? '' : averageValue, averageRemark: hasAverageRemark ? averageValue : '',
         days: rowValues(attendance + 1, months), present: rowValues(attendance + 2, months),
         years: read((current ? 'H' : revised ? 'G' : 'F') + (attendance + 3))

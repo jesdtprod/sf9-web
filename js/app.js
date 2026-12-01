@@ -610,7 +610,7 @@
       }).join('');
       const attendance = (label, values) => '<tr><th scope="row">' + label + '</th>' +
         monthlyValues(values).map(value => cell(value)).join('') + '</tr>';
-      const averages = [0, 1, 2].map(i => ruled(r.averages[i])).join('');
+      const averages = periods.map((_, i) => ruled(r.averages[i])).join('');
       return '<section class="sf10-record" aria-label="' + esc(r.grade) + '">' +
         '<div class="sf10-record-head"><div class="sf10-classification"><b>Classified as :</b><span>' + esc(r.classification) + '</span><strong>' + esc(r.grade) + '</strong></div>' +
         '<div class="sf10-school"><b>School :</b><strong>' + esc(r.school) + '</strong><span>School Year :</span>' +
@@ -618,11 +618,10 @@
         '<table class="sf10-grades' + (hasFourth ? '' : ' sf10-three-periods') + '"><colgroup><col><col span="' + periods.length + '"><col><col></colgroup>' +
           '<thead><tr><th scope="col">Subjects</th>' + periods.map(period => '<th scope="col">' + period + '</th>').join('') +
           '<th scope="col">Final Rating</th><th scope="col">Remarks</th></tr></thead><tbody>' + grades + '</tbody>' +
-          '<tfoot><tr><th scope="row">Average</th>' + averages +
-          '<td class="sf10-general-average" colspan="' + (hasFourth ? 2 : 1) + '">' +
-          (r.averages[3] ? '<span>' + esc(r.averages[3]) + '</span> ' : '') + '<b>General Average :</b>' +
-          (r.generalAverage === '' || r.generalAverage == null ? '' : ' <strong>' + esc(r.generalAverage) + '</strong>') + '</td>' +
-          ruled(r.averageRemark) + '</tr></tfoot></table>' +
+          '<tfoot><tr><th scope="row">Average</th>' + averages + ruled('') +
+          (r.averageRemark ? ruled(r.averageRemark) : '<td></td>') + '</tr>' +
+          '<tr><td colspan="' + periods.length + '"></td><th scope="row" class="sf10-general-average" colspan="2">General Average :</th>' +
+          ruled(r.generalAverage) + '</tr></tfoot></table>' +
         '<table class="sf10-attendance"><thead><tr><td></td>' +
           months.map(month => '<th scope="col">' + month + '</th>').join('') + '</tr></thead><tbody>' +
           attendance('Total Days of School :', r.days) + attendance('Total Days Present :', r.present) + '</tbody></table>' +

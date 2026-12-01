@@ -345,7 +345,8 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-page .sf10-ruled { padding-right:3pt; padding-left:2pt; text-align:center; vertical-align:bottom; }
 .sf10-page .sf10-ruled:last-child { padding-right:0; }
 .sf10-ruled span { display:grid; align-items:end; min-height:13pt; border-bottom:.55pt solid; }
-.sf10-page .sf10-general-average { padding-bottom:.55pt; text-align:center; vertical-align:bottom; }
+.sf10-page .sf10-general-average { font-weight:700; text-align:center; white-space:nowrap; }
+.sf10-general-average + .sf10-ruled { font-weight:700; }
 .sf10-attendance { margin-top:13pt; }
 .sf10-attendance thead td, .sf10-attendance tbody th { width:16%; }
 .sf10-attendance thead th:last-child { width:20.7%; }
