@@ -739,7 +739,8 @@
     const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
       { ...card.frontEntries, ...attendance, D11: student.name, O11: student.lrn, D12: student.section,
         I12: student.teacher, O12: student.birthdate, G13: student.beginningAge?.[0],
-        J13: student.beginningAge?.[1], P13: student.endAge?.[0], T13: student.endAge?.[1],
+        J13: student.beginningAge?.[1], Q13: student.endAge?.[0], T13: student.endAge?.[1],
+        O64: card.frontEntries.N64, P65: card.frontEntries.O65,
         M68: signatories.adviser ?? (card.adviser || student.teacher), M71: card.principal,
         M78: signatories.principal ?? (card.frontEntries.M78 || card.principal) };
     const { rows, widths, firstRow = 1 } = pace ? layout.pace : layout.front;
@@ -749,7 +750,7 @@
     const columnWidths = widths.map(width => width + 'px').join(' ');
     const totalWidth = widths.reduce((total, width) => total + width, 0);
     const tallestPage = Math.max(...pages.map(indices => indices.reduce((total, i) => total + rows[i][0], 0)));
-    const headerHeight = pace ? 0 : 180;
+    const headerHeight = pace ? 0 : 134;
     const scale = Math.min(pace ? 0.60 : 0.59, 784 / totalWidth, (1024 - headerHeight) / tallestPage);
     const header = pace ? '' : '<header class="grade1-progress-header" style="height:' + headerHeight + 'px">' +
       '<div class="grade1-form-code">SF 9-Elem</div><div class="grade1-school-heading">' +
@@ -762,8 +763,9 @@
       const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
       const cells = indices.map((index, i) => rows[index].slice(1).map(([column, height, width, style, text]) => {
         const address = XLSX.utils.encode_cell({ r: index + firstRow - 1, c: column });
+        const cellStyle = pace ? layout.styles[style] : layout.styles[style].replace('font-size:', '--grade1-cell-size:');
         return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
-          ';' + layout.styles[style] + '">' + esc(values[address] ?? text) + '</div>';
+          ';' + cellStyle + '">' + esc(values[address] ?? text) + '</div>';
       }).join('')).join('');
       return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
         (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +

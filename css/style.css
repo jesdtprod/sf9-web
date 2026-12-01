@@ -447,14 +447,15 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 }
 .grade1-page::after { content:none; }
 .grade1-progress { justify-content:center; }
-.grade1-progress-header { flex-shrink:0; width:600px; padding-top:10px; text-align:center; font-size:14px; }
-.grade1-form-code { width:130px; line-height:18px; }
-.grade1-school-heading { display:grid; grid-template-columns:130px 1fr 130px; align-items:center; line-height:1.3; }
-.grade1-school-heading img { width:94px; height:94px; margin:auto; object-fit:contain; }
-.grade1-school-heading strong { display:block; font-size:19px; }
-.grade1-progress-header h2 { margin:17px 0 2px; font-size:16px; }
+.grade1-progress-header { flex-shrink:0; width:530px; padding-top:4px; text-align:center; font-size:12px; }
+.grade1-form-code { width:104px; line-height:16px; }
+.grade1-school-heading { display:grid; grid-template-columns:104px 1fr 104px; align-items:center; line-height:1.2; }
+.grade1-school-heading img { width:70px; height:70px; margin:auto; object-fit:contain; }
+.grade1-school-heading strong { display:block; font-size:16px; }
+.grade1-progress-header h2 { margin:9px 0 2px; font-size:14px; }
 .grade1-grid { display:grid; }
 .grade1-cell { align-content:center; padding:1px 3px; white-space:pre-line; overflow-wrap:anywhere; overflow:hidden; }
+.grade1-progress .grade1-cell { font-size:clamp(11pt, calc(var(--grade1-cell-size, 10pt) * 1.2), 13pt); line-height:1.03; }
 
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }
