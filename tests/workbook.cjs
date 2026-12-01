@@ -140,6 +140,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     indexedDB, XLSX: X, requestAnimationFrame() {}, setTimeout(fn) { fn(); }, ResizeObserver: class { observe() {} } };
   const indexHtml = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   get('selFormat').innerHTML = indexHtml.match(/<select id="selFormat"[^>]*>([\s\S]*?)<\/select>/)[1];
+  vm.runInNewContext(fs.readFileSync(require.resolve('../js/grade1-layout.js'), 'utf8'), sandbox);
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/app.js'), 'utf8'), sandbox);
   get('chooseNdp').onclick();
   assert.equal(get('schoolWorkspace').hidden, false);
@@ -732,9 +733,71 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const gradeBody = get('cards').innerHTML.match(/class="elementary-grades".*?<tbody>(.*?)<\/tbody>/)[1];
   assert.deepEqual(Array.from(gradeBody.matchAll(/<th scope="row">(.*?)<\/th>/g), match => match[1]), ['Conduct', 'English Language', 'Robotics']);
   assert.match(gradeBody, /English Language<\/th><td class="c">86<\/td><td class="c">82<\/td><td class="c">80<\/td><td class="c">83<\/td>/);
+
+  const grade1Book = X.utils.book_new();
+  X.utils.book_append_sheet(grade1Book, sheet([
+    [], [null, null, null, null, null, null, null, null, null, null, 'AGE BEGINNING OF SY', null, null, 'AGE END OF SY'],
+    [null, 'LRN NO.', 'STUDENT NAME', 'BIRTHDATE', 'GENDER', 'SCHOOL YEAR', 'CURICULUM', 'GRADE LEVEL', 'SECTION', 'TEACHER',
+      'DATE', 'YEARS', 'MONTHS', 'DATE', 'YEARS', 'MONTHS'],
+    [null, '100000000001', 'First Grade Learner', '06/20/2020', 'FEMALE', '2026-2027', null, 1, 'Test Section', 'Test Teacher',
+      '06/19/2026', null, null, '04/20/2027', 6, 10],
+    [null, '100000000002', 'Second Grade Learner', '08/14/2020', 'MALE', '2026-2027', null, 1, 'Test Section']
+  ]), 'Students');
+  X.utils.book_append_sheet(grade1Book, sheet([
+    [null, null, null, 'TERM 1', null, null, 'TERM 2'],
+    [null, null, null, 'SEPTEMBER', null, null, 'SEPTEMBER'],
+    [null, 'LRN NO.', 'STUDENT NAME', 'Class Days', 'Days Present', 'Days Absent', 'Class Days', 'Days Present', 'Days Absent'],
+    [null, '100000000001', 'Different Name', 8, 8, 0, 12, 11, 1]
+  ]), 'Attendance');
+  const rosterOnly = E.parse(X, grade1Book, elementaryCfg);
+  assert.equal(rosterOnly.mode, 'grade1');
+  const firstGrade = E.buildCard(rosterOnly, rosterOnly.students[0], elementaryCfg);
+  assert.deepEqual(firstGrade.student.beginningAge, ['5', '11']);
+  assert.deepEqual(firstGrade.student.endAge, ['6', '10']);
+  assert.deepEqual(firstGrade.attendance.slice(3, 5), [{ days: 8, present: 8, absent: 0 }, { days: 12, present: 11, absent: 1 }]);
+  assert.deepEqual(firstGrade.attendance.at(-1), { days: 20, present: 19, absent: 1 });
+  const grade1Front = X.utils.aoa_to_sheet([["LEARNER'S PROGRESS REPORT CARD"]], { origin: 'C8' });
+  X.utils.sheet_add_aoa(grade1Front, [['First Grade Learner']], { origin: 'D11' });
+  X.utils.sheet_add_aoa(grade1Front, [['100000000001']], { origin: 'O11' });
+  X.utils.sheet_add_aoa(grade1Front, [['Sample progress note']], { origin: 'E19' });
+  X.utils.book_append_sheet(grade1Book, grade1Front, 'FRONT CARD');
+  const grade1Pace = X.utils.aoa_to_sheet([['PERFORMANCE AND COMPETENCY EVALUATION (PACE) FORM']], { origin: 'C1' });
+  X.utils.sheet_add_aoa(grade1Pace, [['A']], { origin: 'G16' });
+  X.utils.book_append_sheet(grade1Book, grade1Pace, 'PACE - GRADE 1');
+  const layoutOnly = E.parse(X, { Sheets: { 'FRONT CARD': grade1Front, 'PACE - GRADE 1': grade1Pace } }, elementaryCfg);
+  assert.equal(layoutOnly.students[0].name, '');
+  assert.deepEqual(E.buildCard(layoutOnly, layoutOnly.students[0], elementaryCfg).paceEntries, {});
+  const grade1Bytes = X.write(grade1Book, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY GRADE 1.xlsx', arrayBuffer: async () => grade1Bytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'grade1');
+  assert.equal(get('cardViewField').hidden, true);
+  const progressHtml = get('cards').innerHTML;
+  assert.equal((progressHtml.match(/class="page grade1-page/g) || []).length, 1);
+  assert.match(progressHtml, /First Grade Learner.*100000000001.*Test Teacher.*TERM 1.*Sample progress note.*TERM 3.*CANCELLATION OF ELIGIBILITY TO TRANSFER/s);
+  get('selFormat').value = 'pace-g1';
+  get('selFormat').change();
+  assert.equal(get('btnPrint').disabled, false);
+  assert.equal(get('cardViewField').hidden, true);
+  const paceHtml = get('cards').innerHTML;
+  assert.equal((paceHtml.match(/>First Grade Learner</g) || []).length, 4);
+  assert.match(paceHtml, /READING AND LITERACY.*>A<.*LANGUAGE.*MATHEMATICS.*GOOD MANNERS AND RIGHT CONDUCT.*MAKABANSA/s);
+  get('selStudent').value = '1';
+  get('selStudent').onchange();
+  assert.equal((get('cards').innerHTML.match(/>Second Grade Learner</g) || []).length, 4);
+  assert.doesNotMatch(get('cards').innerHTML, />First Grade Learner<|>A</);
+  get('selFormat').value = 'grade1';
+  get('selFormat').change();
+  assert.match(get('cards').innerHTML, /Second Grade Learner/);
+  assert.doesNotMatch(get('cards').innerHTML, /Sample progress note/);
+  get('selFormat').value = 'pace-g1';
+  get('selFormat').change();
+  const beforeGrade1Print = printed;
+  get('btnPrintAll').onclick();
+  assert.equal(printed, beforeGrade1Print + 1);
+  assert.equal((get('cards').innerHTML.match(/class="page grade1-page/g) || []).length, 8);
   get('btnChangeSchool').onclick();
   get('chooseNds').onclick();
-  assert.doesNotMatch(get('selFormat').innerHTML, /value="elementary"/);
+  assert.doesNotMatch(get('selFormat').innerHTML, /value="(?:elementary|grade1|pace-g1)"/);
   console.log('Notre Dame of Parang elementary roster, grades, attendance, card selection and printing passed.');
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');

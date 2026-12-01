@@ -11,8 +11,11 @@
   const sf10Format = 'sf10';
   const sf10FormatName = 'SF-10 (JHS)';
   const elementaryFormat = 'elementary';
-  const schoolFormats = { ndp: [elementaryFormat], ndupi: [upiFormat, sf10Format] };
-  const wholeCardFormat = format => format === sf10Format || format === elementaryFormat;
+  const grade1Format = 'grade1';
+  const paceFormat = 'pace-g1';
+  const grade1Formats = [grade1Format, paceFormat];
+  const schoolFormats = { ndp: [elementaryFormat, ...grade1Formats], ndupi: [upiFormat, sf10Format] };
+  const wholeCardFormat = format => format === sf10Format || format === elementaryFormat || grade1Formats.includes(format);
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
@@ -101,13 +104,14 @@
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
   const formatNames = {
-    [elementaryFormat]: '3 Semester - G2-G6', [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
+    [elementaryFormat]: '3 Semester - G2-G6', [grade1Format]: '3 Semester G1', [paceFormat]: 'PACE-G1',
+    [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
     'terms-g11': '3 Semesters - G11', terms: '3 Semesters - G7-10', quarters: '4 Quarters - G12'
   };
   const formatName = mode => formatNames[mode];
   const loadedCount = () => model.mode === sf10Format ? model.students.length + (model.students.length === 1 ? ' learner record' : ' learner records') :
-    (model.card || model.mode === elementaryFormat) && !model.students[0].name ? 'blank card template' :
-    model.students.length + (model.mode === elementaryFormat && model.students.length === 1 ? ' student' : ' students');
+    (model.card || [elementaryFormat, grade1Format].includes(model.mode)) && !model.students[0].name ? 'blank card template' :
+    model.students.length + ([elementaryFormat, grade1Format].includes(model.mode) && model.students.length === 1 ? ' student' : ' students');
   function missingUpiAverageSheet() {
     return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
   }
@@ -121,6 +125,7 @@
   function showWorkbookPrompt(mismatch = false) {
     const prompt = selectedFormat() === sf10Format
       ? 'Open an SF-10 workbook with a Students sheet and Grade 7–10 Grades and Attendance sheets.'
+      : grade1Formats.includes(selectedFormat()) ? 'Open a Grade 1 workbook with a Students sheet to use the same learner roster in both Grade 1 formats.'
       : mismatch ? 'Open an Excel workbook to load its report card format automatically.'
       : 'Open your Excel workbook to view student records,<br class="workbook-break"> preview both sides, and print your cards.';
     $('cards').innerHTML = '<section class="workbook-welcome no-print" aria-labelledby="workbookWelcomeTitle">' +
@@ -160,7 +165,8 @@
       const wb = XLSX.read(buf, { type: 'array', cellDates: true });
       const nextModel = E.parse(XLSX, wb, cfg);
       if (generation !== loadGeneration) return false;
-      const format = workbookFormat(nextModel);
+      const format = nextModel.mode === grade1Format && grade1Formats.includes(selectedFormat())
+        ? selectedFormat() : workbookFormat(nextModel);
       if (model && !pendingWorkspace) pendingWorkspace = {
         view: $('selCardView').value, student: $('selStudent').value
       };
@@ -322,6 +328,8 @@
   document.addEventListener('keydown', e => { if (e.target.closest('input, textarea, select, [role=combobox], [role=listbox], .dropdown-panel')) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
 
   const selectedFormat = () => formatSelect.value;
+  const matchesLoadedFormat = () => !!model && (selectedFormat() === model.format ||
+    (model.mode === grade1Format && grade1Formats.includes(selectedFormat())));
   formatSelect.addEventListener('change', renderOne);
 
   function updateNavigation() {
@@ -337,7 +345,7 @@
       view.dataset.mode = viewMode;
     }
     $('cardViewField').hidden = viewMode === 'whole';
-    const incompatible = !!model && format !== model.format;
+    const incompatible = !!model && !matchesLoadedFormat();
     $('btnPrint').disabled = !model || incompatible;
     $('btnPrintAll').disabled = !model || incompatible;
     const index = $('selStudent').selectedIndex;
@@ -356,7 +364,7 @@
       return;
     }
     if (!visible.length) return;
-    if (selectedFormat() !== model.format) {
+    if (!matchesLoadedFormat()) {
       showWorkbookPrompt(true);
       return;
     }
@@ -365,9 +373,9 @@
     fitCardPages();
     $('cards').scrollTop = 0;
   }
-  $('btnPrint').onclick = () => { if (!model || selectedFormat() !== model.format) return; renderOne(); window.print(); };
+  $('btnPrint').onclick = () => { if (!matchesLoadedFormat()) return; renderOne(); window.print(); };
   $('btnPrintAll').onclick = () => {
-    if (!model || !visible.length || selectedFormat() !== model.format) return;
+    if (!visible.length || !matchesLoadedFormat()) return;
     const selected = visible[+$('selStudent').value || 0];
     const section = secLabel(selected);
     $('cards').innerHTML = visible.filter(student => secLabel(student) === section).map(student => cardHtml(E.buildCard(model, student, cfg))).join('');
@@ -722,10 +730,47 @@
     return '<div class="card-spread">' + side('front', front) + side('back', back) + '</div>';
   }
 
+  function grade1Pages(card, pace) {
+    const layout = window.ECARD_GRADE1_LAYOUT;
+    const { student } = card;
+    const format = pace ? paceFormat : grade1Format;
+    const attendance = Object.fromEntries(card.attendance.flatMap(({ days, present, absent }, i) =>
+      [['P' + (21 + i), days], ['R' + (21 + i), present], ['T' + (21 + i), absent]]));
+    const values = pace ? { ...card.paceEntries, D3: student.lrn, I3: student.name, O3: student.section } :
+      { ...card.frontEntries, ...attendance, D11: student.name, O11: student.lrn, D12: student.section,
+        I12: student.teacher, O12: student.birthdate, L9: card.schoolYear, G13: student.beginningAge?.[0],
+        J13: student.beginningAge?.[1], P13: student.endAge?.[0], T13: student.endAge?.[1],
+        M68: signatories.adviser ?? (card.adviser || student.teacher), M71: card.principal,
+        M78: signatories.principal ?? (card.frontEntries.M78 || card.principal) };
+    const { rows, widths } = pace ? layout.pace : layout.front;
+    const ranges = pace ? [[0, 75], [75, 144], [144, 212], [212, 266]] : [[0, rows.length]];
+    const pages = ranges.map(([start, end]) =>
+      [...(start ? [0, 1, 2] : []), ...Array.from({ length: end - start }, (_, i) => start + i)]);
+    const columnWidths = widths.map(width => width + 'px').join(' ');
+    const totalWidth = widths.reduce((total, width) => total + width, 0);
+    const tallestPage = Math.max(...pages.map(indices => indices.reduce((total, i) => total + rows[i][0], 0)));
+    const scale = Math.min(pace ? 0.60 : 0.59, 784 / totalWidth, 1024 / tallestPage);
+    return pages.map((indices, page) => {
+      const rowHeights = indices.map(index => rows[index][0] + 'px').join(' ');
+      const cells = indices.map((index, i) => rows[index].slice(1).map(([column, height, width, style, text]) => {
+        const address = XLSX.utils.encode_cell({ r: index, c: column });
+        return '<div class="grade1-cell" style="grid-area:' + (i + 1) + '/' + column + '/span ' + height + '/span ' + width +
+          ';' + layout.styles[style] + '">' + esc(values[address] ?? text) + '</div>';
+      }).join('')).join('');
+      const logos = pace ? '' : '<img class="grade1-deped" src="assets/deped.png" alt="Department of Education seal">' +
+        '<img class="grade1-school" src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal">';
+      return '<div class="card-spread"><div class="page-view"><section class="page grade1-page ' +
+        (pace ? 'grade1-pace' : 'grade1-progress') + '" aria-label="' + formatName(format) + (pace ? ' page ' + (page + 1) : '') +
+        '"><div class="grade1-grid" style="zoom:' + scale + ';grid-template-columns:' + columnWidths +
+        ';grid-template-rows:' + rowHeights + '">' + cells + logos + '</div></section></div></div>';
+    }).join('');
+  }
+
   function cardHtml(card) {
     card = { ...card, ...signatories };
     if (card.mode === sf10Format) return sf10Pages(card);
     if (card.mode === elementaryFormat) return elementaryPages(card);
+    if (card.mode === grade1Format) return grade1Pages(card, selectedFormat() === paceFormat);
     const selectedView = $('selCardView').value;
     const quarter = { q1: 1, q2: 2, q3: 3, q4: 4 }[selectedView];
     const term = { t1: 1, t2: 2, t3: 3 }[selectedView];
@@ -870,12 +915,16 @@
   const zoomRange = $('zoomRange'), zoomValue = $('zoomValue');
   function fitScale() {
     const format = selectedFormat();
-    const [width, height] = format === sf10Format ? [816, 1344] : format === elementaryFormat ? [816, 1056] : [1056, 816];
-    return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * 2), Math.max(1, preview.clientHeight - 32) / height);
+    const singlePage = grade1Formats.includes(format);
+    const [width, height] = format === sf10Format ? [816, 1344] : format === elementaryFormat || singlePage ? [816, 1056] : [1056, 816];
+    return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * (singlePage ? 1 : 2)), Math.max(1, preview.clientHeight - 32) / height);
   }
   function fitPreview() {
     const scale = userZoom === null ? fitScale() : userZoom;
     const pct = Math.round(scale * 100);
+    const singlePage = grade1Formats.includes(selectedFormat());
+    $('zoomFit').textContent = singlePage ? 'Fit Page' : 'Fit Both';
+    $('zoomFit').title = singlePage ? 'Fit page to window' : 'Fit front and back to window';
     preview.style.setProperty('--preview-scale', scale);
     preview.classList.toggle('zoomed', userZoom !== null);
     zoomRange.value = pct;

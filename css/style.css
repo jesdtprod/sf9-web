@@ -432,6 +432,27 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .elementary-signature div { min-height:15pt; border-bottom:.6pt solid; }
 .elementary-cancellation { margin-top:13pt; }
 .elementary-cancellation .elementary-signature { margin:8pt auto 0; width:82%; }
+
+.page.grade1-page {
+  page:elementary;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:8.5in;
+  height:11in;
+  padding:16px;
+  color:#000;
+  font:10pt/1.15 "Bookman Old Style", "Book Antiqua", Palatino, serif;
+  print-color-adjust:exact;
+}
+.grade1-page::after { content:none; }
+.grade1-progress { justify-content:center; }
+.grade1-grid { position:relative; display:grid; }
+.grade1-cell { align-content:center; padding:1px 3px; white-space:pre-line; overflow-wrap:anywhere; overflow:hidden; }
+.grade1-grid img { position:absolute; top:31px; width:138px; height:138px; object-fit:contain; }
+.grade1-deped { left:247px; }
+.grade1-school { left:976px; }
+
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }
 

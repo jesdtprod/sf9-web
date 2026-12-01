@@ -428,9 +428,10 @@
   }
 
   const elementaryMonths = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'Total'];
+  const findSheetName = (wb, name) => Object.keys(wb.Sheets).find(sheet => key(sheet) === key(name)) || name;
 
   function readElementary(XLSX, wb, cfg) {
-    const sheetName = name => Object.keys(wb.Sheets).find(sheet => key(sheet) === key(name)) || name;
+    const sheetName = name => findSheetName(wb, name);
     const front = wb.Sheets[sheetName('Front Card')];
     const back = wb.Sheets[sheetName('Back Card')];
     const hasCardLayout = key(front?.B6?.v) === 'ELEMENTARY DEPARTMENT' && key(back?.B2?.v) === 'ATTENDANCE RECORD';
@@ -518,8 +519,114 @@
       transferPrincipal: model.transferPrincipal };
   }
 
+  const grade1Months = [
+    ['JUNE', 'JULY', 'AUGUST', 'SEPTEMBER'],
+    ['SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'],
+    ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL']
+  ];
+
+  function readGrade1(XLSX, wb, cfg) {
+    const studentName = findSheetName(wb, 'Students');
+    const attendanceName = findSheetName(wb, 'Attendance');
+    const front = wb.Sheets[findSheetName(wb, 'Front Card')];
+    const pace = wb.Sheets[findSheetName(wb, 'PACE - GRADE 1')];
+    const hasFront = key(front?.C8?.v) === "LEARNER'S PROGRESS REPORT CARD";
+    const hasPace = key(pace?.C1?.v).includes('PERFORMANCE AND COMPETENCY EVALUATION');
+    if (!hasFront && !hasPace && (!wb.Sheets[studentName] ||
+      Object.keys(wb.Sheets).some(name => name !== studentName && name !== attendanceName))) return null;
+
+    const rows = wb.Sheets[studentName] ? sheetRows(XLSX, wb, studentName) : [];
+    const roster = readStudentTable(rows);
+    const headers = rows[roster?.identityRow]?.map(key) || [];
+    const groups = rows[(roster?.identityRow ?? 0) - 1]?.map(key) || [];
+    const beginningCol = groups.indexOf('AGE BEGINNING OF SY');
+    const endCol = groups.indexOf('AGE END OF SY');
+    const gradeCol = headers.indexOf('GRADE LEVEL');
+    const records = roster ? rows.slice(roster.identityRow + 1).filter(row => norm(row[roster.nameCol])) : [];
+    const isGrade1 = value => /^(?:GRADE\s*)?0?1$/i.test(norm(value));
+    const grades = records.map(row => row[gradeCol]).filter(value => norm(value));
+    if (!hasFront && !hasPace && (beginningCol < 0 || endCol < 0) &&
+      !(grades.length && grades.every(isGrade1))) return null;
+    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this Grade 1 workbook.');
+    if (rows.length && !roster) throw new Error('The Students sheet needs LRN and Student Name column headings.');
+
+    const birthCol = headers.indexOf('BIRTHDATE');
+    const yearCol = headers.indexOf('SCHOOL YEAR');
+    const sectionCol = headers.indexOf('SECTION');
+    const teacherCol = headers.indexOf('TEACHER');
+    const students = records.map(row => {
+      const birth = parseDate(row[birthCol]);
+      const age = col => {
+        if (col < 0) return ['', ''];
+        const date = parseDate(row[col]);
+        const months = birth && date && date >= birth ? (date.getFullYear() - birth.getFullYear()) * 12 +
+          date.getMonth() - birth.getMonth() - Number(date.getDate() < birth.getDate()) : null;
+        return [norm(row[col + 1]) || (months == null ? '' : String(Math.floor(months / 12))),
+          norm(row[col + 2]) || (months == null ? '' : String(months % 12))];
+      };
+      return {
+        name: norm(row[roster.nameCol]), lrn: norm(row.display[roster.lrnCol] || row[roster.lrnCol]),
+        attendanceLrn: norm(row[roster.lrnCol]), grade: norm(row[gradeCol]) || '1',
+        schoolYear: norm(row[yearCol]), section: norm(row[sectionCol]), teacher: norm(row[teacherCol]),
+        birthdate: birth ? [birth.getMonth() + 1, birth.getDate(), birth.getFullYear()].join('/') : '',
+        beginningAge: age(beginningCol), endAge: age(endCol)
+      };
+    });
+
+    const attendanceRows = wb.Sheets[attendanceName] ? sheetRows(XLSX, wb, attendanceName) : [];
+    const attendance = readStudentTable(attendanceRows);
+    const termHeaders = attendanceRows[(attendance?.identityRow ?? 0) - 2] || [];
+    const monthHeaders = attendanceRows[(attendance?.identityRow ?? 0) - 1] || [];
+    let term = 0;
+    const monthGroups = monthHeaders.flatMap((value, col) => {
+      term = Number(key(termHeaders[col]).match(/^TERM ([123])$/)?.[1]) || term;
+      return norm(value) ? [{ name: key(value), col, term }] : [];
+    });
+    const attendanceCols = grade1Months.flatMap((months, index) => months.map(name =>
+      monthGroups.find(group => group.name === name && group.term === index + 1)?.col ??
+      monthGroups.filter(group => group.name === name && !group.term)[name === 'SEPTEMBER' && index === 1 ? 1 : 0]?.col ?? -1));
+    attendanceCols.push(monthGroups.find(group => group.name === 'TOTAL')?.col ?? -1);
+
+    const formName = key(front?.D11?.v ?? pace?.I3?.v);
+    const formLrn = norm(front?.O11?.v ?? pace?.D3?.v);
+    const matches = students.filter(student => formName && key(student.name) === formName &&
+      (!formLrn || student.attendanceLrn === formLrn));
+    return { mode: 'grade1', students: students.length ? students : [{ name: '', lrn: '' }], attendance, attendanceCols,
+      formStudent: matches.length === 1 ? matches[0] : null, front, pace,
+      schoolYear: norm(front?.L9?.v), adviser: norm(front?.M68?.v), principal: norm(front?.M71?.v) };
+  }
+
+  function buildGrade1Card(model, student) {
+    const row = model.attendance && findStudentRowByLrn(model.attendance, { ...student, lrn: student.attendanceLrn });
+    const attendance = model.attendanceCols.map(col => {
+      if (col < 0) return { days: null, present: null, absent: null };
+      const days = num(row?.[col]), present = num(row?.[col + 1]);
+      const absent = num(row?.[col + 2]) ?? (days == null || present == null ? null : days - present);
+      return { days, present, absent };
+    });
+    const total = attendance.at(-1);
+    const sums = attendanceTotals(attendance.slice(0, -1));
+    for (const field of ['days', 'present', 'absent']) total[field] ??= sums[field];
+
+    const frontEntries = {}, paceEntries = {};
+    if (student === model.formStudent) {
+      for (const address of ['E19', 'E27', 'E39', 'E47', 'E59', 'E67', 'N64', 'O65', 'O76', 'R76', 'M78']) {
+        const cell = model.front?.[address];
+        if (cell?.v != null && cell.t !== 'e') frontEntries[address] = String(cell.w ?? cell.v).trim();
+      }
+      for (const [address, cell] of Object.entries(model.pace || {})) {
+        const match = address.match(/^[GHIPQR](\d+)$/);
+        if (match && +match[1] >= 15 && +match[1] <= 266 && /^[A-E]$/.test(key(cell.v))) paceEntries[address] = key(cell.v);
+      }
+    }
+    return { mode: model.mode, student, schoolYear: student.schoolYear || model.schoolYear, attendance, frontEntries, paceEntries,
+      adviser: model.adviser, principal: model.principal };
+  }
+
   function parse(XLSX, wb, cfg) {
     const S = cfg.sheets;
+    const grade1 = readGrade1(XLSX, wb, cfg);
+    if (grade1) return grade1;
     const elementary = readElementary(XLSX, wb, cfg);
     if (elementary) return elementary;
     if (cfg.schoolId === 'ndupi') {
@@ -656,6 +763,7 @@
 
   function buildCard(model, st, cfg) {
     if (model.card) return model.card;
+    if (model.mode === 'grade1') return buildGrade1Card(model, st);
     if (model.mode === 'elementary') return buildElementaryCard(model, st, cfg);
     if (model.mode === 'sf10') return buildSf10RosterCard(model, st, cfg);
     const threeTerms = model.mode !== 'quarters';
