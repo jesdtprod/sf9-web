@@ -110,9 +110,9 @@ window.ECARD_GRADE1_LAYOUT = {
     firstRow: 12,
     widths: [22,85,123,26,70,65,88,77,77,33,80,52,104,41,61,61,61,61,46,80,22],
     rows: [
-      [25,[2,1,1,81,"Name:"],[3,1,9,82,""],[13,1,1,83,"LRN:"],[14,1,7,82,""]],
-      [25,[2,1,1,81,"Section:"],[3,1,4,84,""],[7,1,1,83,"Teacher:"],[8,1,4,82,""],[13,1,1,83,"Birthdate:"],[14,1,7,82,""]],
-      [41,[2,1,4,81,"Age of the Child (Beginning of SY): Years:"],[6,1,2,85,""],[8,1,1,81,"Months:"],[9,1,1,84,""],[10,1,1,86],[11,1,3,81,"Age of the Child (End of SY):"],[14,1,2,81,"Years:"],[16,1,1,82,""],[18,1,2,83,"Months:"],[20,1,1,84,""]],
+      [25,[2,1,1,81,"Name:"],[3,1,9,81,""],[13,1,1,83,"LRN:"],[14,1,7,81,""]],
+      [25,[2,1,1,81,"Section:"],[3,1,4,99,""],[7,1,1,83,"Teacher:"],[8,1,4,81,""],[13,1,1,83,"Birthdate:"],[14,1,7,81,""]],
+      [41,[2,1,4,81,"Age of the Child (Beginning of SY): Years:"],[6,1,2,99,""],[8,1,1,81,"Months:"],[9,1,1,99,""],[11,1,3,81,"Age of the Child (End of SY):"],[14,1,2,81,"Years:"],[16,1,1,81,""],[18,1,2,83,"Months:"],[20,1,1,99,""]],
       [8],
       [43,[2,1,19,81,"This report provides a descriptive account of your child’s learning progress for each term. It highlights what your child can already do, what they are currently developing, and how they can be further supported."]],
       [41,[2,1,19,81,"This report is based on varied evidence of learning, including classroom activities, observations, learner outputs, and assessments. It is designed to give a clearer and more meaningful understanding of your child’s development rather than relying on numerical or letter grades."]],
