@@ -10,7 +10,9 @@
   const upiFormatName = '3 Semester - G12 (Upi Only)';
   const sf10Format = 'sf10';
   const sf10FormatName = 'SF-10 (JHS)';
-  const upiFormats = [upiFormat, sf10Format];
+  const elementaryFormat = 'elementary';
+  const schoolFormats = { ndp: [elementaryFormat], ndupi: [upiFormat, sf10Format] };
+  const wholeCardFormat = format => format === sf10Format || format === elementaryFormat;
   const formatSelect = $('selFormat');
   const standardFormatOptions = formatSelect.innerHTML;
   const workbookFormat = book => schoolId === 'ndupi' && isTerms(book) &&
@@ -98,9 +100,14 @@
   function showSkeleton() {
     $('cards').innerHTML = '<div class="skeleton-page no-print"><div><div class="skel-box" style="height:24px;width:45%"></div><div class="skel-box" style="height:140px"></div><div class="skel-box" style="height:180px"></div></div><div><div class="skel-box" style="height:64px"></div><div class="skel-box" style="height:160px"></div><div class="skel-box" style="height:140px"></div></div></div>';
   }
-  const formatName = mode => mode === sf10Format ? sf10FormatName : mode === upiFormat ? upiFormatName : mode === 'terms-g11' ? '3 Semesters - G11' : mode === 'terms' ? '3 Semesters - G7-10' : '4 Quarters - G12';
+  const formatNames = {
+    [elementaryFormat]: 'Elementary 2–6', [sf10Format]: sf10FormatName, [upiFormat]: upiFormatName,
+    'terms-g11': '3 Semesters - G11', terms: '3 Semesters - G7-10', quarters: '4 Quarters - G12'
+  };
+  const formatName = mode => formatNames[mode];
   const loadedCount = () => model.mode === sf10Format ? model.students.length + (model.students.length === 1 ? ' learner record' : ' learner records') :
-    model.card && !model.students[0].name ? 'blank card template' : model.students.length + ' students';
+    (model.card || model.mode === elementaryFormat) && !model.students[0].name ? 'blank card template' :
+    model.students.length + (model.mode === elementaryFormat && model.students.length === 1 ? ' student' : ' students');
   function missingUpiAverageSheet() {
     return model?.upiSemesterSheets && (!model.upiAverages || model.upiAverages.columns.some(col => col < 0));
   }
@@ -302,7 +309,7 @@
   function applyWorkspaceSelection(saved) {
     updateNavigation();
     if (['whole', 'q1', 'q2', 'q3', 'q4', 't1', 't2', 't3'].includes(saved.view) &&
-      (saved.view === 'whole' || (selectedFormat() !== sf10Format && saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't')))) $('selCardView').value = saved.view;
+      (saved.view === 'whole' || (!wholeCardFormat(selectedFormat()) && saved.view.startsWith(selectedFormat() === 'quarters' ? 'q' : 't')))) $('selCardView').value = saved.view;
     const index = Number(saved.student);
     if (Number.isInteger(index) && index >= 0 && index < visible.length) $('selStudent').value = String(index);
     window.ECardDropdowns.sync();
@@ -320,7 +327,7 @@
   function updateNavigation() {
     const format = selectedFormat();
     const view = $('selCardView');
-    const viewMode = format === sf10Format ? 'whole' : format !== 'quarters' ? 'terms' : 'quarters';
+    const viewMode = wholeCardFormat(format) ? 'whole' : format !== 'quarters' ? 'terms' : 'quarters';
     if (view.dataset.mode !== viewMode) {
       const periodOptions = {
         terms: '<option value="t1">Term 1</option><option value="t2">Term 2</option><option value="t3">Term 3</option>',
@@ -355,7 +362,7 @@
     }
     const st = visible[+$('selStudent').value || 0];
     $('cards').innerHTML = cardHtml(E.buildCard(model, st, cfg));
-    fitSf10Pages();
+    fitCardPages();
     $('cards').scrollTop = 0;
   }
   $('btnPrint').onclick = () => { if (!model || selectedFormat() !== model.format) return; renderOne(); window.print(); };
@@ -364,14 +371,14 @@
     const selected = visible[+$('selStudent').value || 0];
     const section = secLabel(selected);
     $('cards').innerHTML = visible.filter(student => secLabel(student) === section).map(student => cardHtml(E.buildCard(model, student, cfg))).join('');
-    fitSf10Pages();
+    fitCardPages();
     window.print();
   };
-  window.addEventListener('beforeprint', fitSf10Pages);
+  window.addEventListener('beforeprint', fitCardPages);
   window.addEventListener('afterprint', () => { if (model) renderOne(); });
 
-  function fitSf10Pages() {
-    let pages = [...$('cards').querySelectorAll('.sf10-page')];
+  function fitCardPages() {
+    let pages = [...$('cards').querySelectorAll('.sf10-page, .elementary-page')];
     for (const page of pages) page.firstElementChild.style.zoom = '';
     // Browser zoom can round table row heights, so remeasure pages that need scaling.
     for (let pass = 0; pass < 3 && pages.length; pass++) {
@@ -654,9 +661,72 @@
       line('Name:', card.student.name) + card.records.slice(2).map(record).join('') + transfer + '</div></section></div></div>';
   }
 
+  function elementaryPages(card) {
+    const { student } = card;
+    const school = {
+      name: card.school.name || cfg.school.name,
+      address: card.school.address || cfg.school.address,
+      recognition: card.school.recognition || cfg.school.recognition
+    };
+    const line = (label, value = '') => '<div class="elementary-line"><span>' + esc(label) + '</span><span>' + esc(value) + '</span></div>';
+    const signature = (role, name) => '<div class="elementary-signature"><div>' + esc(name) + '</div>' + esc(role) + '</div>';
+    const heading = title => '<h3>' + esc(title) + '</h3>';
+    const side = (name, html) => '<div class="page-view"><section class="page elementary-page elementary-' +
+      name + '" aria-label="Elementary ' + name + '"><div class="elementary-content">' + html + '</div></section></div>';
+
+    const grades = card.subjects.map(subject => '<tr><th scope="row">' + esc(subject.name) + '</th>' +
+      [...subject.terms, subject.final, subject.remark].map(value => cell(value)).join('') + '</tr>').join('');
+    const performance = [
+      ['90–100', 'Advancing', 'Passed'], ['80–89', 'Benchmarking', 'Passed'], ['75–79', 'Connecting', 'Passed'],
+      ['65–74', 'Developing', 'Failed'], ['0–64', 'Emerging', 'Failed']
+    ];
+    const front = '<header class="elementary-heading"><div class="elementary-form-code">SF 9-Elem</div>' +
+      '<div class="elementary-school"><img src="assets/deped.png" alt="Department of Education seal">' +
+      '<div><strong>' + esc(school.name.toUpperCase()) + '</strong><div>' + esc(school.address) + '</div>' +
+      '<div>' + esc(school.recognition) + '</div><strong>ELEMENTARY DEPARTMENT</strong></div>' +
+      '<img src="' + esc(cfg.school.logo) + '" alt="Notre Dame of Parang seal"></div>' +
+      '<h2>LEARNER’S PERFORMANCE REPORT</h2><div>School Year ' + esc(card.schoolYear) + '</div></header>' +
+      '<div class="elementary-details"><div>' + line('Name', student.name) + line('Age', card.age) + line('Sex', student.sex) + '</div>' +
+      '<div>' + line('LRN', student.lrn) + line('Grade', student.grade) + line('Section', student.section) + '</div></div>' +
+      '<div class="elementary-letter"><div>Dear Parents,</div>' +
+      '<p>This Performance Report shows the ability and progress your child has made in the different learning areas as well as his/her core values.</p>' +
+      '<p>The school welcomes you should you desire to know more about your child’s progress.</p></div>' +
+      heading('LEARNING PROGRESS AND ACHIEVEMENT') +
+      '<table class="elementary-grades"><thead><tr><th rowspan="2" scope="col">Learning Areas</th>' +
+      '<th colspan="3" scope="colgroup">TERM</th><th rowspan="2" scope="col">Final Grade</th><th rowspan="2" scope="col">Remarks</th></tr>' +
+      '<tr><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th></tr></thead><tbody>' + grades + '</tbody>' +
+      '<tfoot><tr><th scope="row" colspan="4">General Average</th>' + cell(card.generalAverage) + cell(card.generalRemark) + '</tr></tfoot></table>' +
+      '<section class="elementary-descriptors">' + heading('PERFORMANCE DESCRIPTORS') +
+      '<table><thead><tr><th scope="col">Grading Scale</th><th scope="col">Description</th><th scope="col">Remarks</th></tr></thead><tbody>' +
+      performance.map(row => '<tr>' + row.map(value => cell(value)).join('') + '</tr>').join('') + '</tbody></table></section>';
+
+    const attendance = [['No. of Class Days', 'days'], ['No. of Days Present', 'present'], ['No. of Days Absent', 'absent']];
+    const back = heading('ATTENDANCE RECORD') +
+      '<table class="elementary-attendance"><thead><tr><th scope="col">Month</th>' +
+      card.months.map(month => '<th scope="col">' + esc(month.name) + '</th>').join('') + '</tr></thead><tbody>' +
+      attendance.map(([label, field]) => '<tr><th scope="row">' + label + '</th>' +
+        card.months.map(month => cell(month[field])).join('') + '</tr>').join('') + '</tbody></table>' +
+      '<div class="elementary-back-name">' + esc(student.name) + '</div>' +
+      heading('TEACHER’S COMMENTS/REMARKS') +
+      '<div class="elementary-comments" aria-label="Writing space for teacher comments"><div></div><div></div><div></div></div>' +
+      '<section class="elementary-guardian">' + heading('PARENTS/GUARDIAN’S SIGNATURE') +
+      [1, 2, 3].map(term => line('Term ' + term)).join('') + '</section>' +
+      '<section class="elementary-transfer">' + heading('CERTIFICATE OF TRANSFER') +
+      '<p>This is to certify that the above-named learner has satisfactorily completed the requirements for the grade level indicated.</p>' +
+      '<div class="elementary-admission">' + line('Admitted to Grade:') + line('Eligible for Admission to Grade:') + '</div>' +
+      '<div>Approved:</div><div class="elementary-signatories">' + signature('School Head', card.principal) +
+      signature('Adviser', card.adviser) + '</div>' +
+      '<section class="elementary-cancellation">' + heading('CANCELLATION OF ELIGIBILITY TO TRANSFER') +
+      '<div class="elementary-admission">' + line('Admitted in:') + line('Date:') + '</div>' +
+      signature('School Head', signatories.principal ?? (card.transferPrincipal || card.principal)) + '</section></section>';
+
+    return '<div class="card-spread">' + side('front', front) + side('back', back) + '</div>';
+  }
+
   function cardHtml(card) {
     card = { ...card, ...signatories };
     if (card.mode === sf10Format) return sf10Pages(card);
+    if (card.mode === elementaryFormat) return elementaryPages(card);
     const selectedView = $('selCardView').value;
     const quarter = { q1: 1, q2: 2, q3: 3, q4: 4 }[selectedView];
     const term = { t1: 1, t2: 2, t3: 3 }[selectedView];
@@ -712,11 +782,11 @@
 
   function updateSchoolFormats() {
     const previousFormat = selectedFormat();
-    const upiSelected = schoolId === 'ndupi';
-    formatSelect.innerHTML = standardFormatOptions + (upiSelected ? upiFormats.map(format =>
-      '<option value="' + format + '">' + formatName(format) + '</option>').join('') : '');
-    formatSelect.value = !upiSelected && upiFormats.includes(previousFormat)
-      ? (previousFormat === sf10Format ? 'quarters' : 'terms-g11') : previousFormat;
+    const extraFormats = schoolFormats[schoolId] || [];
+    formatSelect.innerHTML = standardFormatOptions + extraFormats.map(format =>
+      '<option value="' + format + '">' + formatName(format) + '</option>').join('');
+    formatSelect.value = ['quarters', 'terms', 'terms-g11', ...extraFormats].includes(previousFormat)
+      ? previousFormat : previousFormat === upiFormat ? 'terms-g11' : 'quarters';
   }
 
   function chooseSchool(id, savedWorkspace = null) {
@@ -765,7 +835,7 @@
     window.ECardDropdowns.sync();
     if (savedWorkspace) {
       const format = savedWorkspace.format;
-      if (['quarters', 'terms', 'terms-g11'].includes(format) || (schoolId === 'ndupi' && upiFormats.includes(format))) formatSelect.value = format;
+      if (['quarters', 'terms', 'terms-g11', ...(schoolFormats[schoolId] || [])].includes(format)) formatSelect.value = format;
       applyWorkspaceSelection(savedWorkspace);
       if (savedWorkspace.zoom === null || (typeof savedWorkspace.zoom === 'number' && savedWorkspace.zoom >= 0.25 && savedWorkspace.zoom <= 3)) userZoom = savedWorkspace.zoom;
       if (savedWorkspace.settings === true) showSignatories(true);
@@ -800,7 +870,8 @@
   let userZoom = null; // null = fit whole page; otherwise a scale (1 = 100%)
   const zoomRange = $('zoomRange'), zoomValue = $('zoomValue');
   function fitScale() {
-    const [width, height] = selectedFormat() === sf10Format ? [816, 1344] : [1056, 816];
+    const format = selectedFormat();
+    const [width, height] = format === sf10Format ? [816, 1344] : format === elementaryFormat ? [816, 1056] : [1056, 816];
     return Math.min(1, Math.max(1, preview.clientWidth - 48) / (width * 2), Math.max(1, preview.clientHeight - 32) / height);
   }
   function fitPreview() {
@@ -819,7 +890,7 @@
     const keep = preview.scrollTop / Math.max(1, preview.scrollHeight);
     userZoom = z === null ? null : Math.min(3, Math.max(0.25, z));
     fitPreview();
-    fitSf10Pages();
+    fitCardPages();
     if (userZoom === null) {
       const n = preview.querySelectorAll('.card-spread').length;
       preview.scrollTop = Math.round(keep * n) * preview.clientHeight;
@@ -851,7 +922,7 @@
   }, { passive: false });
   new ResizeObserver(() => {
     fitPreview();
-    fitSf10Pages();
+    fitCardPages();
   }).observe(preview);
   fitPreview();
 

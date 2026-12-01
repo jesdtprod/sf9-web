@@ -122,7 +122,7 @@
       termRemarks: activeTerms.map(active => active ? remark : '') };
   }
 
-  function readUpiStudentTable(rows) {
+  function readStudentTable(rows) {
     const identityRow = rows.findIndex(row => row.some(value => /^LRN\b/i.test(norm(value))) &&
       row.some(value => /^(?:STUDENT|LEARNER) NAME$/i.test(norm(value))));
     if (identityRow < 0) return null;
@@ -132,13 +132,13 @@
     return { identityRow, lrnCol, nameCol, ...indexRows(rows, identityRow + 1, nameCol, lrnCol) };
   }
 
-  function findUpiStudentRow(table, student) {
+  function findStudentRowByLrn(table, student) {
     const nameMatch = table.byName.get(key(student.name));
     return table.byLrn.get(student.lrn) || ((!student.lrn || !norm(nameMatch?.[table.lrnCol])) ? nameMatch : null);
   }
 
   function readUpiSemester(rows, sheetName) {
-    const table = readUpiStudentTable(rows);
+    const table = readStudentTable(rows);
     if (!table || table.identityRow < 1) throw new Error('The Excel sheet "' + sheetName + '" needs subject headers above the LRN and Student Name row.');
     const headers = rows[table.identityRow - 1];
     const subjects = [];
@@ -150,7 +150,7 @@
   }
 
   function readUpiAverages(rows) {
-    const table = readUpiStudentTable(rows);
+    const table = readStudentTable(rows);
     if (!table) return null;
     const headers = rows[table.identityRow];
     const columns = ['1ST', '2ND', '3RD'].map(term => headers.findIndex(value => key(value) === term));
@@ -160,7 +160,7 @@
 
   function buildUpiSemesters(model, student) {
     const subjects = model.upiSemesterSheets.flatMap((sheet, term) => {
-      const row = findUpiStudentRow(sheet, student);
+      const row = findStudentRowByLrn(sheet, student);
       return sheet.subjects.map(({ name, col }) => {
         const grade = num(row?.[col]);
         return upiTermSubject(name, term, grade === 0 ? null : grade);
@@ -168,7 +168,7 @@
     });
     const table = model.upiAverages;
     if (!table) return { subjects, averages: [null, null, null] };
-    const row = findUpiStudentRow(table, student);
+    const row = findStudentRowByLrn(table, student);
     const averages = table.columns.map(col => num(row?.[col]));
     return { subjects, averages, averageDisplay: table.columns.map(col => norm(displayGrade(row, col))),
       generalAverage: num(row?.[table.overallColumn]), generalAverageDisplay: norm(displayGrade(row, table.overallColumn)) };
@@ -259,7 +259,7 @@
   function buildSf10RosterCard(model, student, cfg) {
     const periods = [1, 2, 3];
     const records = model.sf10Tables.map(({ grade, grades, attendance }) => {
-      const gradeRow = grades && findUpiStudentRow(grades, student);
+      const gradeRow = grades && findStudentRowByLrn(grades, student);
       const periodHeaders = grades?.rows[grades.header + 1] || [];
       const columns = (grades?.headers || []).flatMap((value, col) =>
         col > Math.max(grades.lrnCol, grades.nameCol) && norm(value) ? [{ name: norm(value), col }] : []);
@@ -291,7 +291,7 @@
         subjects.push({ name: column.name, grades: [...display, final, remark(final, cfg)] });
       });
 
-      const attendanceRow = attendance && findUpiStudentRow(attendance, student);
+      const attendanceRow = attendance && findStudentRowByLrn(attendance, student);
       const headers = attendance?.headers || [];
       const subheaders = attendance?.rows[attendance.header + 1] || [];
       const monthColumn = month => headers.findIndex(value => key(value).slice(0, 3) === month);
@@ -427,8 +427,69 @@
     return { mode: card.mode, students: [student], principal, card };
   }
 
+  const elementaryMonths = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'Total'];
+
+  function readElementary(XLSX, wb, cfg) {
+    const sheetName = name => Object.keys(wb.Sheets).find(sheet => key(sheet) === key(name)) || name;
+    const front = wb.Sheets[sheetName('Front Card')];
+    const back = wb.Sheets[sheetName('Back Card')];
+    if (key(front?.B6?.v) !== 'ELEMENTARY DEPARTMENT' || key(back?.B2?.v) !== 'ATTENDANCE RECORD') return null;
+    if (cfg.schoolId !== 'ndp') throw new Error('Select Notre Dame of Parang to open this elementary workbook.');
+
+    const table = name => {
+      const rows = sheetRows(XLSX, wb, sheetName(name));
+      const roster = readStudentTable(rows);
+      if (!roster || roster.identityRow < 1) throw new Error('The ' + name + ' sheet needs column headings above the LRN and Student Name row.');
+      return { ...roster, groups: rows[roster.identityRow - 1], headers: rows[roster.identityRow] };
+    };
+    const students = readStudents(sheetRows(XLSX, wb, sheetName('Students')), 'elementary');
+    const grades = table('Grades');
+    const attendance = table('Attendance');
+    const subjects = grades.groups.flatMap((value, col) => {
+      if (!norm(value) || key(grades.headers[col]) !== '1') return [];
+      return [{ name: norm(value), col }];
+    });
+    const averageCol = grades.groups.findIndex(value => key(value) === 'GENERAL AVERAGE');
+    const months = elementaryMonths.map(name => ({ name, col: attendance.groups.findIndex(value => key(value).slice(0, 3) === key(name).slice(0, 3)) }));
+    return {
+      mode: 'elementary', students: students.length ? students : [{ name: '', lrn: '' }],
+      grades, attendance, subjects, averageCol, months,
+      school: { name: norm(front.B3?.v), address: norm(front.B4?.v), recognition: norm(front.B5?.v) },
+      schoolYear: norm(front.B9?.v).replace(/^school year\s*:?\s*/i, ''),
+      principal: norm(back.B40?.v), adviser: norm(back.I40?.v), transferPrincipal: norm(back.C47?.v)
+    };
+  }
+
+  function buildElementaryCard(model, student, cfg) {
+    const gradeRow = findStudentRowByLrn(model.grades, student);
+    const subjects = model.subjects.map(({ name, col }) => ({
+      name, terms: [0, 1, 2].map(offset => displayGrade(gradeRow, col + offset)),
+      final: displayGrade(gradeRow, col + 3), remark: averageRemark(num(gradeRow?.[col + 3]), cfg)
+    }));
+    const generalAverage = displayGrade(gradeRow, model.averageCol);
+    const generalRemark = averageRemark(num(gradeRow?.[model.averageCol]), cfg);
+    const attendanceRow = findStudentRowByLrn(model.attendance, student);
+    const months = model.months.map(({ name, col }) => {
+      const days = col < 0 ? null : num(attendanceRow?.[col]);
+      const present = col < 0 ? null : num(attendanceRow?.[col + 1]);
+      const absent = col < 0 ? null : num(attendanceRow?.[col + 2]);
+      return { name, days, present, absent: absent ?? (days == null || present == null ? null : days - present) };
+    });
+    const total = months.at(-1);
+    const sums = attendanceTotals(months.slice(0, -1));
+    for (const field of ['days', 'present', 'absent']) total[field] ??= sums[field];
+    const today = new Date(), birth = student.birth;
+    const age = birth ? today.getFullYear() - birth.getFullYear() -
+      Number(today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) : '';
+    return { mode: model.mode, student, age, school: model.school, schoolYear: student.schoolYear || model.schoolYear,
+      subjects, generalAverage, generalRemark, months, principal: model.principal, adviser: model.adviser,
+      transferPrincipal: model.transferPrincipal };
+  }
+
   function parse(XLSX, wb, cfg) {
     const S = cfg.sheets;
+    const elementary = readElementary(XLSX, wb, cfg);
+    if (elementary) return elementary;
     if (cfg.schoolId === 'ndupi') {
       const sf10 = readSf10Roster(XLSX, wb, cfg) || readSf10(wb);
       if (sf10) return sf10;
@@ -563,6 +624,7 @@
 
   function buildCard(model, st, cfg) {
     if (model.card) return model.card;
+    if (model.mode === 'elementary') return buildElementaryCard(model, st, cfg);
     if (model.mode === 'sf10') return buildSf10RosterCard(model, st, cfg);
     const threeTerms = model.mode !== 'quarters';
     const vrow = find(model.values, st);

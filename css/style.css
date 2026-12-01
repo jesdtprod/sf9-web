@@ -366,6 +366,72 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .sf10-signatures { display:grid; grid-template-columns:37% 36%; justify-content:space-between; margin-top:26pt; }
 .sf10-signatures .sf10-field { flex-direction:column-reverse; align-items:stretch; text-align:center; gap:2pt; }
 .sf10-signatures .sf10-field span { min-height:11pt; font-weight:700; }
+
+.page.elementary-page {
+  page:elementary;
+  display:block;
+  width:8.5in;
+  height:11in;
+  padding:.2in .65in;
+  color:#000;
+  font:11pt/1.2 "Bookman Old Style", "Book Antiqua", Palatino, serif;
+}
+.elementary-page::after { content:none; }
+.elementary-content { display:flow-root; }
+.elementary-heading, .elementary-page h3 { text-align:center; }
+.elementary-heading h2 { font-size:12pt; margin:8pt 0 2pt; }
+.elementary-page h3 { font-size:11pt; margin:0 0 4pt; }
+.elementary-form-code { width:64pt; text-align:center; font-size:10.5pt; }
+.elementary-school { display:grid; grid-template-columns:64pt 1fr 64pt; align-items:start; gap:7pt; font-size:10.5pt; }
+.elementary-school img { width:61pt; height:61pt; object-fit:contain; }
+.elementary-school strong { display:block; font-size:14pt; }
+.elementary-school strong:last-child { margin-top:2pt; }
+.elementary-details { margin-top:12pt; }
+.elementary-details > div { display:grid; grid-template-columns:3fr 1fr 1.2fr; gap:10pt; margin-bottom:8pt; }
+.elementary-details > div:last-child { grid-template-columns:2fr 1fr 1.5fr; }
+.elementary-details .elementary-line > :first-child::after { content:" :"; }
+.elementary-line { display:flex; align-items:baseline; gap:5pt; }
+.elementary-line > :first-child { flex-shrink:0; }
+.elementary-line > :last-child { flex:1; min-width:0; min-height:1.1em; border-bottom:.6pt solid; overflow-wrap:anywhere; }
+.elementary-letter { margin:16pt 0 18pt; }
+.elementary-letter p, .elementary-transfer p { margin:2pt 0; text-indent:18pt; }
+.elementary-page th, .elementary-page td { background:none; border:.6pt solid; padding:2pt 4pt; }
+.elementary-grades { table-layout:fixed; }
+.elementary-grades thead tr:first-child th:first-child { width:30.6%; }
+.elementary-grades thead tr:first-child th:nth-last-child(2) { width:17.5%; }
+.elementary-grades thead tr:first-child th:last-child { width:23.4%; }
+.elementary-grades tbody th { text-align:left; font-weight:400; overflow-wrap:anywhere; }
+.elementary-grades tbody tr, .elementary-grades tfoot tr { height:20pt; }
+.elementary-grades tfoot th { text-align:right; }
+.elementary-descriptors { margin-top:24pt; }
+.elementary-descriptors th, .elementary-descriptors td { border:0; padding:1pt 4pt; }
+.elementary-descriptors th:first-child { width:30.6%; }
+.elementary-descriptors th:last-child { width:23.4%; }
+.elementary-attendance { table-layout:fixed; }
+.elementary-attendance th:first-child { width:13%; }
+.elementary-attendance th:last-child { width:13%; }
+.elementary-attendance th, .elementary-attendance td { padding-inline:1.5pt; }
+.elementary-attendance th { font-weight:400; }
+.elementary-attendance thead tr { height:22.5pt; }
+.elementary-attendance tbody tr { height:30pt; }
+.elementary-attendance tbody th { font-size:10pt; text-align:left; padding-left:3pt; }
+.elementary-back-name { min-height:15pt; margin-bottom:15pt; text-align:center; }
+.elementary-comments { border:.6pt solid; }
+.elementary-comments div { height:45pt; }
+.elementary-comments div + div { border-top:.6pt solid; }
+.elementary-guardian { margin-top:23pt; }
+.elementary-guardian .elementary-line { min-height:22.5pt; margin-right:12.5%; }
+.elementary-guardian .elementary-line > :first-child { width:12%; text-align:right; }
+.elementary-guardian .elementary-line > :last-child { min-height:16pt; }
+.elementary-transfer { margin-top:27pt; }
+.elementary-transfer p { margin-bottom:8pt; }
+.elementary-admission, .elementary-signatories { display:grid; grid-template-columns:1fr 1fr; gap:16pt; }
+.elementary-admission { margin-bottom:5pt; }
+.elementary-transfer > .elementary-admission { grid-template-columns:1fr 2fr; }
+.elementary-signature { text-align:center; font-size:10pt; }
+.elementary-signature div { min-height:15pt; border-bottom:.6pt solid; }
+.elementary-cancellation { margin-top:13pt; }
+.elementary-cancellation .elementary-signature { margin:8pt auto 0; width:82%; }
 .col { display:flex; flex-direction:column; min-width:0; }
 h3.sec { margin:0 0 4px; font-size:10.5pt; text-align:center; letter-spacing:.5px; }
 
@@ -685,6 +751,7 @@ tr.grp td { background:var(--soft); font-weight:700; }
 /* ---------- print ---------- */
 @page { size: 11in 8.5in; margin: 0; }
 @page sf10 { size: 8.5in 14in; margin: 0; }
+@page elementary { size: 8.5in 11in; margin: 0; }
 @media print {
   html, body { background:#fff; }
   .no-print { display:none !important; }

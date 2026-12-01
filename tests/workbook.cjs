@@ -663,6 +663,54 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   get('btnChangeSchool').onclick();
   get('chooseNdp').onclick();
   assert.doesNotMatch(get('selFormat').innerHTML, /value="sf10"/);
+  assert.match(get('selFormat').innerHTML, /value="elementary"/);
+  const elementaryBook = { Sheets: {
+    Students: sheet([[], [], [null, 'LRN NO.', 'STUDENT NAME', 'BIRTHDATE', 'GENDER', 'SCHOOL YEAR', 'CURRICULUM', 'GRADE LEVEL', 'SECTION'],
+      [null, '012345678901', 'Elementary Learner', '09/11/2018', 'FEMALE', '2026-2027', null, 2, 'Test Section'],
+      [null, '012345678902', 'Older Learner', null, null, null, null, 6, 'Other Section']]),
+    GRADES: sheet([[], [null, null, null, 'English', null, null, null, 'Conduct', null, null, null, 'General Average'],
+      [null, 'LRN NO.', 'STUDENT NAME', 1, 2, 3, 'FG', 1, 2, 3, 'FG'],
+      [null, '012345678902', 'Elementary Learner', 92, 93, 94, 93],
+      [null, '012345678901', 'Alternate Name', 86, null, 80, 83, null, 88, null, null, 83.25]]),
+    Attendance: sheet([[], [null, null, null, 'JUNE', null, null, 'OCTOBER', null, null, 'TOTAL'],
+      [null, 'LRN NO.', 'STUDENT NAME', 'Class Days', 'Days Present', 'Days Absent', 'Class Days', 'Days Present', 'Days Absent'],
+      [null, '012345678901', 'Alternate Name', 18, 18, 0, 20, 18, 2, 40]]),
+    'Front Card': sheet([[], [], [null, 'NOTRE DAME OF PARANG, INC.'], [], [], [null, 'ELEMENTARY DEPARTMENT'], [], [], [null, 'School Year 2025-2026']]),
+    'Back Card': sheet([[], [null, 'ATTENDANCE RECORD']])
+  } };
+  elementaryBook.SheetNames = Object.keys(elementaryBook.Sheets);
+  elementaryBook.Sheets.GRADES.L5.z = '0.00';
+  elementaryBook.Sheets['Back Card'].B40 = { t: 's', v: 'Elementary School Head' };
+  elementaryBook.Sheets['Back Card'].I40 = { t: 's', v: 'Elementary Adviser' };
+  elementaryBook.Sheets['Back Card']['!ref'] = 'B2:I40';
+  const elementaryCfg = { ...cfg, schoolId: 'ndp' };
+  const elementary = E.parse(X, elementaryBook, elementaryCfg);
+  const elementaryCard = E.buildCard(elementary, elementary.students[0], elementaryCfg);
+  assert.equal(elementary.mode, 'elementary');
+  assert.deepEqual(elementaryCard.subjects[0], { name: 'English', terms: ['86', '', '80'], final: '83', remark: 'PASSED' });
+  assert.equal(elementaryCard.subjects[1].final, '');
+  assert.equal(elementaryCard.generalAverage, '83.25');
+  assert.deepEqual(elementaryCard.months[0], { name: 'Jun', days: 18, present: 18, absent: 0 });
+  assert.deepEqual(elementaryCard.months[4], { name: 'Oct', days: 20, present: 18, absent: 2 });
+  assert.deepEqual(elementaryCard.months.at(-1), { name: 'Total', days: 40, present: 36, absent: 2 });
+  assert.equal(E.buildCard(elementary, elementary.students[1], elementaryCfg).schoolYear, '2025-2026');
+  assert.throws(() => E.parse(X, elementaryBook, { ...cfg, schoolId: 'nds' }), /Select Notre Dame of Parang/);
+  const elementaryBytes = X.write(elementaryBook, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY ELEMENTARY.xlsx', arrayBuffer: async () => elementaryBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'elementary');
+  assert.equal(get('cardViewField').hidden, true);
+  assert.match(get('cards').innerHTML, /Elementary front.*Elementary Learner.*012345678901.*English.*83\.25.*PERFORMANCE DESCRIPTORS.*Elementary back.*ATTENDANCE RECORD.*CERTIFICATE OF TRANSFER.*CANCELLATION OF ELIGIBILITY TO TRANSFER/);
+  get('selStudent').value = '1';
+  get('selStudent').onchange();
+  assert.match(get('cards').innerHTML, /School Year 2025-2026.*Older Learner.*Other Section.*English.*>93</);
+  const beforeElementaryPrint = printed;
+  get('btnPrint').onclick();
+  get('btnPrintAll').onclick();
+  assert.equal(printed, beforeElementaryPrint + 2);
+  get('btnChangeSchool').onclick();
+  get('chooseNds').onclick();
+  assert.doesNotMatch(get('selFormat').innerHTML, /value="elementary"/);
+  console.log('Notre Dame of Parang elementary roster, grades, attendance, card selection and printing passed.');
   console.log('School selection, branding, favicon, switching and workbook signatures passed.');
   console.log('App HTML, format selection, term views, print handlers and incompatible format checks passed (no visual browser check).');
 })().catch(error => { console.error(error); process.exitCode = 1; });
