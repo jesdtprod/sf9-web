@@ -756,6 +756,31 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   assert.deepEqual(firstGrade.student.endAge, ['6', '10']);
   assert.deepEqual(firstGrade.attendance.slice(3, 5), [{ days: 8, present: 8, absent: 0 }, { days: 12, present: 11, absent: 1 }]);
   assert.deepEqual(firstGrade.attendance.at(-1), { days: 20, present: 19, absent: 1 });
+  const grade1Reference = X.utils.book_new();
+  X.utils.book_append_sheet(grade1Reference, sheet([
+    [], [null, null, null, null, null, null, null, null, 'AGE BEGINNING OF SY', null, null, 'AGE END OF SY'],
+    [null, 'LRN NO.', 'STUDENT NAME', 'SCHOOL YEAR', 'CURICULUM', 'GRADE LEVEL', 'SECTION', 'TEACHER',
+      'DATE', 'YEARS', 'MONTHS', 'DATE', 'YEARS', 'MONTHS'],
+    [null, '100000000001', 'Reference Learner', '2026-2027', null, null, 'Reference Section', null,
+      '09/10/2026', 6, 0, null, null, null]
+  ]), 'Students');
+  const referenceAttendance = structuredClone(grade1Book.Sheets.Attendance);
+  delete referenceAttendance.G1;
+  X.utils.book_append_sheet(grade1Reference, referenceAttendance, 'Attendance');
+  const referenceModel = E.parse(X, grade1Reference, elementaryCfg);
+  const referenceCard = E.buildCard(referenceModel, referenceModel.students[0], elementaryCfg);
+  assert.deepEqual(referenceCard.student.beginningAge, ['6', '0']);
+  assert.deepEqual(referenceCard.student.endAge, ['', '']);
+  assert.deepEqual(referenceCard.attendance.slice(3, 5), firstGrade.attendance.slice(3, 5));
+  const referenceBytes = X.write(grade1Reference, { type: 'buffer', bookType: 'xlsx' });
+  await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY GRADE 1 DATA.xlsx', arrayBuffer: async () => referenceBytes }], value: '' } });
+  assert.equal(get('selFormat').value, 'grade1');
+  assert.match(get('cards').innerHTML, /Reference Learner.*100000000001.*Reference Section.*ATTENDANCE RECORD/s);
+  get('selFormat').value = 'pace-g1';
+  get('selFormat').change();
+  assert.equal((get('cards').innerHTML.match(/>Reference Learner</g) || []).length, 4);
+  get('selFormat').value = 'grade1';
+  get('selFormat').change();
   const grade1Front = X.utils.aoa_to_sheet([["LEARNER'S PROGRESS REPORT CARD"]], { origin: 'C8' });
   X.utils.sheet_add_aoa(grade1Front, [['First Grade Learner']], { origin: 'D11' });
   X.utils.sheet_add_aoa(grade1Front, [['100000000001']], { origin: 'O11' });

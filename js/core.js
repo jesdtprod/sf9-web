@@ -582,9 +582,13 @@
       term = Number(key(termHeaders[col]).match(/^TERM ([123])$/)?.[1]) || term;
       return norm(value) ? [{ name: key(value), col, term }] : [];
     });
-    const attendanceCols = grade1Months.flatMap((months, index) => months.map(name =>
-      monthGroups.find(group => group.name === name && group.term === index + 1)?.col ??
-      monthGroups.filter(group => group.name === name && !group.term)[name === 'SEPTEMBER' && index === 1 ? 1 : 0]?.col ?? -1));
+    const attendanceCols = grade1Months.flatMap((months, index) => months.map(name => {
+      const groups = monthGroups.filter(group => group.name === name);
+      if (name !== 'SEPTEMBER') return groups[0]?.col ?? -1;
+      if (groups.length > 1) return groups[index].col;
+      const september = groups[0];
+      return september && (september.term === index + 1 || (index === 0 && !september.term)) ? september.col : -1;
+    }));
     attendanceCols.push(monthGroups.find(group => group.name === 'TOTAL')?.col ?? -1);
 
     const formName = key(front?.D11?.v ?? pace?.I3?.v);
