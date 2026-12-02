@@ -41,10 +41,13 @@ window.ECARD_KINDERGARTEN_LAYOUT = {
     "font-size:11pt;text-align:center;border-bottom:.8px solid #000000",
     "font-size:11pt;text-align:center;border-top:.8px solid #000000",
     "font-size:12pt;text-align:right",
-    "font-size:11pt;display:flex;align-items:center;white-space:nowrap;padding-bottom:0;--writing-line:''"
+    "font-size:11pt;display:flex;align-items:center;white-space:nowrap;padding-bottom:0;--writing-line:''",
+    "font-size:14pt",
+    "font-size:14pt;border-bottom:.8px solid #000000",
+    "font-size:14pt;text-align:right"
   ],
   front: {
-    widths: [75,152,84,258,47,47,47,19,24,247,198,47,47,47],
+    widths: [96,131,84,258,47,47,47,19,24,247,198,47,47,47],
     rows: [
       [20],
       [20],
@@ -56,9 +59,9 @@ window.ECARD_KINDERGARTEN_LAYOUT = {
       [20,[1,1,14,3,""]],
       [20],
       [20],
-      [26.8,[1,1,1,4,"Name:"],[2,1,3,5,""],[6,1,2,6,"LRN :"],[8,1,3,5,""]],
-      [26.8,[1,1,1,4,"Section:"],[2,1,3,5,""],[6,1,2,6,"Teacher:"],[8,1,3,5,""]],
-      [26.8],
+      [31,[1,1,1,40,"Name:"],[2,1,3,41,""],[6,1,2,42,"LRN :"],[8,1,3,41,""]],
+      [31,[1,1,1,40,"Section:"],[2,1,3,41,""],[6,1,2,42,"Teacher:"],[8,1,3,41,""]],
+      [32],
       [20,[1,5,14,7,"This progress report informs parents about their child's learning achievements based on the Kindergarten Curriculum Guide. It provides a summary of the child's performance and indicate their level of progress across different developmental domains every ten (10) weeks or each term. The report also helps determine whether additional time and follow-up support are needed for the child to achieve the expected competencies. Each competency is marked as: BG - Beginning, DV - Developing, and CO - Consistent."]],
       [20],
       [20],
