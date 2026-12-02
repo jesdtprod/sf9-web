@@ -469,6 +469,7 @@ select { width:100%; min-width:0; height:100%; padding:0 28px 0 10px; border:0; 
 .report-age-value { min-width:48px; min-height:1em; padding-inline:1px; border-bottom:.8px solid #000; }
 .kindergarten-front .report-ages { grid-area:13 / 1 / span 1 / -1; font-size:11pt; }
 .kindergarten-front .grade1-grid { position:relative; }
+.kindergarten-back .grade1-cell::after { content:var(--writing-line, none); flex:1; align-self:flex-end; margin-inline:8px; border-bottom:.8px solid #000; }
 .kindergarten-front img { position:absolute; top:28px; width:112px; height:112px; object-fit:contain; }
 .kindergarten-deped { left:305px; }
 .kindergarten-school { left:928px; }
