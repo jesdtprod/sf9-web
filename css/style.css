@@ -556,6 +556,9 @@ tr.grp td { background:var(--soft); font-weight:700; }
 .front-info .f b { flex:0 0 72px; margin-right:0; }
 .front-info .f:nth-child(2) b { flex-basis:68px; }
 .front-info .f span { padding:0 2px; }
+.front-school[data-school="ndupi"] ~ .front-info .f > span,
+.sf10-personal .sf10-field > span,
+.sf10-back .sf10-content > .sf10-field > span { font-size:10pt; }
 .front-info .section-field { align-items:baseline; }
 .front-info .section-field span { min-width:0; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip; }
 .front-info .lrn-row { width:100%; }
