@@ -391,6 +391,25 @@
   window.addEventListener('afterprint', () => { if (model) renderOne(); });
 
   function fitCardPages() {
+    for (const value of $('cards').querySelectorAll('.front-school[data-school="ndupi"] ~ .front-info .section-field > span')) {
+      value.style.fontSize = '';
+      const style = getComputedStyle(value);
+      const width = parseFloat(style.width);
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      if (width <= padding || !value.textContent) continue;
+
+      const text = document.createRange();
+      text.selectNodeContents(value);
+      const textWidth = text.getBoundingClientRect().width;
+      // Use the same zoomed coordinates for the text and the space inside the field.
+      const scale = value.getBoundingClientRect().width / width;
+      const available = width - padding;
+      if (textWidth > available * scale) {
+        // Leave a small margin for glyph rounding after resizing.
+        value.style.fontSize = parseFloat(style.fontSize) * available * scale / (textWidth + scale) + 'px';
+      }
+    }
+
     let pages = [...$('cards').querySelectorAll('.sf10-page, .elementary-page')];
     for (const page of pages) page.firstElementChild.style.zoom = '';
     // Browser zoom can round table row heights, so remeasure pages that need scaling.
