@@ -38,7 +38,7 @@
     return isNaN(parsed) ? null : parsed;
   }
 
-  function readStudents(rows, mode) {
+  function readStudents(rows, mode, upi) {
     const out = [];
     const headerCol = pattern => {
       for (const row of rows.slice(0, 3)) {
@@ -47,7 +47,8 @@
       }
       return -1;
     };
-    const strandCol = mode === 'terms-g11' ? headerCol(/^strand(?:\s|:|$)/i) : -1;
+    let strandCol = mode === 'terms-g11' || upi ? headerCol(/^strand(?:\s|:|$)/i) : -1;
+    if (upi && strandCol < 0) strandCol = headerCol(/^track(?:\s*[/&]\s*strand)?\s*:?$/i);
     const gradeCol = headerCol(/^grade(?:\s*(?:level|&|and|\/).*)?$/i);
     const sectionCol = headerCol(/^section$/i);
     for (let r = 3; r < rows.length; r++) {
@@ -59,8 +60,8 @@
           schoolYear: norm(row[5]), curriculum: norm(row[6]),
           grade: norm(row[gradeCol >= 0 ? gradeCol : strandCol === 7 ? 8 : 7]),
           section: norm(row[sectionCol >= 0 ? sectionCol : strandCol === 7 ? 9 : 8]),
-          strand: mode === 'terms-g11' ? (strandCol >= 0 ? norm(row[strandCol]) :
-            norm(row.slice(7).find(value => /^(HUMSS|STEM|ABM|GAS|TVL|ICT|HE|SMAW|AFA|SPORTS|ARTS AND DESIGN)$/i.test(norm(value))))) : '' });
+          strand: strandCol >= 0 ? norm(row[strandCol]) : mode === 'terms-g11' ?
+            norm(row.slice(7).find(value => /^(HUMSS|STEM|ABM|GAS|TVL|ICT|HE|SMAW|AFA|SPORTS|ARTS AND DESIGN)$/i.test(norm(value)))) : '' });
         continue;
       }
       out.push({
@@ -677,7 +678,7 @@
       ? semesterNames.map(name => readUpiSemester(sheetRows(XLSX, wb, name), name)) : null;
     const mode = upiSemesterSheets || g11Sheets.every(name => !!wb.Sheets[name]) ? 'terms-g11' :
       ['TERM 1', 'TERM 2', 'TERM 3', 'FINAL'].every(name => !!wb.Sheets[name]) ? 'terms' : 'quarters';
-    const students = readStudents(sheetRows(XLSX, wb, S.students), mode);
+    const students = readStudents(sheetRows(XLSX, wb, S.students), mode, cfg.schoolId === 'ndupi');
     const vRows = sheetRows(XLSX, wb, S.values);
     const aRows = sheetRows(XLSX, wb, S.attendance);
     const months = [];

@@ -311,6 +311,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
     X.utils.sheet_add_aoa(back, [[value]], { origin: address });
   }
   X.utils.sheet_add_aoa(front, [['Name:']], { origin: 'N14' });
+  X.utils.sheet_add_aoa(front, [['STEM']], { origin: 'P22' });
   X.utils.sheet_add_aoa(front, [['June'], [20], [19], [1]], { origin: 'B4' });
   X.utils.book_append_sheet(singleCard, front, 'CARD FRONT');
   X.utils.book_append_sheet(singleCard, back, 'CARD BACK');
@@ -322,6 +323,8 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY UPI CARD.xlsx', arrayBuffer: async () => singleCardBytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g12');
   assert.doesNotMatch(get('cards').innerHTML, /<b>Strand:<\/b>/);
+  assert.match(get('cards').innerHTML, /<b>Track\/Strand:<\/b><span>STEM<\/span>/);
+  assert.doesNotMatch(get('cards').innerHTML, /<b>Curriculum:<\/b>/);
   assert.match(get('selFormat').innerHTML, /<option value="terms-g12">3 Semester - G12 \(Upi Only\)<\/option>/);
   assert.match(get('status').textContent, /blank card template/);
   assert.match(get('selStudent').innerHTML, /Blank card/);
@@ -350,6 +353,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
 
   await get('fileFallback').onchange({ target: { files: [{ name: 'TEST ONLY G11.xlsx', arrayBuffer: async () => bytes }], value: '' } });
   assert.equal(get('selFormat').value, 'terms-g11');
+  assert.match(get('cards').innerHTML, /<b>Curriculum:<\/b><span>K to 12<\/span>/);
   assert.equal(frontRecords(), upiTermRecords);
   get('selCardView').value = 'whole';
   get('selCardView').onchange();
@@ -384,6 +388,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   upiSemesters.Sheets['1st Sem'] = semesterSheet(['First Subject', 'Remove Me', 'Homeroom (HGP)', 'Conduct'], [90, 80, 100, 100]);
   upiSemesters.Sheets['2nd Sem'] = semesterSheet(['Second Subject', 'Average'], [77, 81]);
   upiSemesters.Sheets['3rd Sem'] = semesterSheet(['Third Subject'], [0]);
+  X.utils.sheet_add_aoa(upiSemesters.Sheets.Students, [['Track/Strand'], ['Academic - HUMSS']], { origin: 'G3' });
   assert.equal(E.parse(X, upiSemesters, { ...cfg, schoolId: 'ndp' }).mode, 'quarters');
   assert.equal(E.parse(X, upiSemesters, { ...cfg, schoolId: 'nds' }).mode, 'quarters');
   get('btnChangeSchool').onclick();
@@ -395,6 +400,7 @@ console.log('G11 mapping, blank grades, electives, averages, attendance, values,
   const tableFor = term => get('cards').innerHTML.match(new RegExp('<table class="upi-term-table upi-term-' + term + '">.*?</table>'))[0];
   await openUpiSemesters();
   assert.equal(get('selFormat').value, 'terms-g12');
+  assert.match(get('cards').innerHTML, /<b>Track\/Strand:<\/b><span>Academic - HUMSS<\/span>/);
   assert.match(tableFor(1), /First Subject.*>90<.*Remove Me.*>80<.*Homeroom \(HGP\).*Conduct/);
   assert.match(tableFor(2), /Second Subject.*>77</);
   const termAverage = term => tableFor(term).match(/<th scope="row">Average for the Term<\/th><td[^>]+>([^<]*)<\/td>/)[1];

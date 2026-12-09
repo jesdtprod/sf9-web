@@ -464,7 +464,8 @@
   }
 
   function frontPage(c) {
-    const s = c.student, seniorHigh = c.mode !== 'terms' || selectedFormat() === upiFormat;
+    const s = c.student, upiGrade12 = selectedFormat() === upiFormat;
+    const seniorHigh = c.mode !== 'terms' || upiGrade12;
     const strandField = schoolId === 'ndupi' ? '' : field('Strand:', s.strand);
     const sc = Object.assign({}, cfg.school, { adviser: c.adviser || '', principal: c.principal || '' }, isTerms(c) ? { subtitle: seniorHigh ? 'Senior High School' : 'Junior High School', title: "LEARNER'S PROGRESS REPORT CARD", adviser: c.adviser || '', principal: c.principal || '' } : {});
     return '<section class="page front' + (isTerms(c) ? ' term-front' : '') + '">' + frontRecords(c) +
@@ -479,7 +480,7 @@
               '<div class="row">' + field('Age:', c.age) + field('Sex:', s.sex) + '</div>' +
               '<div class="row">' + field('Grade:', s.grade) + field('Section:', s.section) + '</div>' +
               '<div class="row lrn-row">' + field('LRN:', s.lrn) + (c.mode === 'terms-g11' ? strandField : '') + '</div>' +
-              '<div class="row">' + field('Curriculum:', s.curriculum) + '</div>'
+              '<div class="row">' + (upiGrade12 ? field('Track/Strand:', s.strand) : field('Curriculum:', s.curriculum)) + '</div>'
             : '<div class="row full-name-row">' + field('Name:', s.name) + '</div>' +
               '<div class="row">' + field('Age:', c.age) + field('Sex:', s.sex) + '</div>' +
               '<div class="row">' + field('Grade:', s.grade) + field('Section:', s.section) + '</div>' +
